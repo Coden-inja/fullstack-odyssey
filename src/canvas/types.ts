@@ -51,18 +51,6 @@ export interface WirePacket {
   isError?: boolean;
 }
 
-export interface QuizQuestion {
-  question: string;
-  options: string[];
-  correctIndex: number;
-  explanation: string;
-  referenceSource: {
-    title: string;
-    chapterOrSection: string;
-    url?: string;
-  };
-}
-
 // What the browser can ask for: book a seat (write) or reload the seat map (read)
 export type ClientAction = 'buy' | 'browse';
 
@@ -126,7 +114,6 @@ export interface LevelDefinition {
   solution: SolutionStep[];
   sources: SourceRef[];
   facts: string[]; // true one-liners from computing history, shown between lessons
-  quiz: QuizQuestion;
 }
 
 // Backward-compatible alias for existing imports

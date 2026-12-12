@@ -45,7 +45,6 @@ const BAYS = [
   ['1', '2', '3', '4', '5', '6', '7', '8'],
   ['9', '10', '11', '12', '13', '14', '15', '16']
 ];
-const SHORT: Record<string, string> = { Lower: 'L', Middle: 'M', Upper: 'U', 'Side lower': 'SL', 'Side upper': 'SU' };
 
 interface BrowserMonitorProps {
   node: CanvasNode;
@@ -91,9 +90,9 @@ export const BrowserMonitor: React.FC<BrowserMonitorProps> = ({
   return (
     <div className={`bm ${isPendingWireActive ? 'is-wiring' : ''}`} onMouseUp={() => isPendingWireActive && onEndWire(node.id, 'in')}>
       {crowd && (
-        <div className="crowd" onMouseDown={stop} title="Everyone else pressing Book right now. Each face is a share of the traffic.">
+        <div className="crowd" onMouseDown={stop}>
           <div className="crowd-head">
-            <span>Others booking now</span>
+            <span className="crowd-title">Others booking</span>
             <span className="crowd-legend">
               <i className="av av-waiting" /> waiting <i className="av av-booked" /> booked <i className="av av-gaveup" /> gave up
             </span>
@@ -124,31 +123,26 @@ export const BrowserMonitor: React.FC<BrowserMonitorProps> = ({
 
       <div className="bm-bezel">
         <div className="bm-chrome">
-          <span className="bm-dots">
-            <i />
-            <i />
-            <i />
-          </span>
           <span className="bm-url">
-            <Lock size={10} /> {TRIP.site}
+            <Lock size={16} /> {TRIP.site}
             <span className="bm-url-path">/tatkal</span>
           </span>
-          <button className="bm-code-btn" title="See the code this button runs" onMouseDown={stop} onClick={() => onOpenCode(node.id)}>
-            <Code2 size={12} />
+          <button className="bm-code-btn" title="Code" onMouseDown={stop} onClick={() => onOpenCode(node.id)}>
+            <Code2 size={16} />
           </button>
         </div>
 
         <div className="bm-page">
           {client.messages.length > 0 && (
             <div className="bm-email" key={client.messages[client.messages.length - 1].id}>
-              <MessageSquare size={12} /> {client.messages[client.messages.length - 1].text}
+              <MessageSquare size={16} /> {client.messages[client.messages.length - 1].text}
             </div>
           )}
 
           <div className="bm-header">
             <div>
               <div className="bm-brand">
-                <TrainFront size={14} /> {TRIP.brand} · Tatkal
+                <TrainFront size={16} /> {TRIP.brand} · Tatkal
               </div>
               <div className="bm-sub">
                 {TRIP.train} · {TRIP.from} → {TRIP.to} · coach {TRIP.coach} (3A)
@@ -165,8 +159,8 @@ export const BrowserMonitor: React.FC<BrowserMonitorProps> = ({
               <span>
                 Availability <strong className="tone-ok">AVL {client.available}</strong>
               </span>
-              <button className="bm-refresh" disabled={busy} onMouseDown={stop} onClick={() => onAction('browse')} title="Check again: GET /api/availability">
-                <RotateCw size={12} className={busy && client.sending?.action === 'browse' ? 'spin' : ''} /> Refresh
+              <button className="bm-refresh" disabled={busy} onMouseDown={stop} onClick={() => onAction('browse')} title="Refresh">
+                <RotateCw size={16} className={busy && client.sending?.action === 'browse' ? 'spin' : ''} /> Refresh
               </button>
             </div>
           )}
@@ -174,7 +168,6 @@ export const BrowserMonitor: React.FC<BrowserMonitorProps> = ({
           <div className="bm-seats" onMouseDown={stop}>
             {BAYS.map((bay, b) => (
               <div className="bm-seat-row" key={b}>
-                <span className="bm-row-label">bay {b + 1}</span>
                 {bay.map((n) => {
                   const own = client.booked.includes(n);
                   const taken = BERTHS_TAKEN.has(n);
@@ -187,8 +180,7 @@ export const BrowserMonitor: React.FC<BrowserMonitorProps> = ({
                       onClick={() => onSelectBerth(n)}
                       title={taken ? `Berth ${n}: booked` : own ? `Berth ${n}: yours` : `Berth ${n} · ${berthType(n)}`}
                     >
-                      <span className="bm-berth-n">{n}</span>
-                      <span className="bm-berth-t">{SHORT[berthType(n)]}</span>
+                      {n}
                     </button>
                   );
                 })}
@@ -199,7 +191,7 @@ export const BrowserMonitor: React.FC<BrowserMonitorProps> = ({
           <button className={`bm-cta ${busy ? 'is-busy' : ''}`} disabled={busy || mine} onMouseDown={stop} onClick={() => onAction('buy')}>
             {busy ? (
               <>
-                <Loader2 size={14} className="spin" /> {busyLabel ?? `Waiting for the response… ${(elapsed / 1000).toFixed(1)} s`}
+                <Loader2 size={16} className="spin" /> {busyLabel ?? `Waiting for the response… ${(elapsed / 1000).toFixed(1)} s`}
               </>
             ) : mine ? (
               <>Berth {client.berth} is yours: pick another</>
@@ -227,8 +219,8 @@ export const BrowserMonitor: React.FC<BrowserMonitorProps> = ({
         <div className="bm-network">
           <div className="bm-net-head">
             <span>Network</span>
-            <span>status</span>
-            <span>time</span>
+            <span>Status</span>
+            <span>Time</span>
           </div>
           {client.network.length === 0 && <div className="bm-net-empty">No requests yet</div>}
           {client.network.slice(-3).map((r) => (
@@ -244,7 +236,7 @@ export const BrowserMonitor: React.FC<BrowserMonitorProps> = ({
 
         <div
           className={`bm-jack ${isPendingWireActive ? '' : 'is-ready'}`}
-          title="Network jack: drag a wire from here"
+          title="Network"
           data-node-id={node.id}
           data-port-dir="out"
           data-port-id="out-req"
@@ -256,7 +248,6 @@ export const BrowserMonitor: React.FC<BrowserMonitorProps> = ({
           <span className="bm-jack-dot" />
         </div>
       </div>
-      <div className="bm-stand" />
     </div>
   );
 };

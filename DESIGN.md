@@ -1,0 +1,106 @@
+# Fullstack Odyssey: design rules
+
+Taste: a well-made tool, not a generated demo. Discipline through spacing, alignment and restraint.
+Fewer controls, short words, one way to do each thing.
+
+## Focus comes first (minimal ≠ invisible)
+
+Strip the chrome, not the content. Attention, from first to last:
+1. The canvas and what happens on it (nodes, wires, travelling requests).
+2. The current goal and next step.
+3. The controls the player needs right now.
+4. Everything else (nav, sources, glossary).
+
+Selected, active, being dragged, wiring in progress, error and success must be unmistakable: a 2px ring, a fill or a 3px stroke, never a faint tint. If a rule below would make one of these harder to see, the rule loses.
+
+How this shows up: the Book button is solid ink; the selected berth is a filled accent square with a ring; the wire carrying a request is 3px accent; the node holding it gets a 2px accent ring; packets are 7px dots with a measured, type-coloured label; the current trace step is bold with an accent number; a card lifts with the one soft shadow while you drag it.
+
+## Tokens (src/index.css)
+
+| Token | Use |
+|---|---|
+| `--bg` | canvas, code blocks, sold seats, hover fills |
+| `--surface` | panels, nodes, buttons |
+| `--line` | hairline separators only (1.3:1), never the only edge of a control |
+| `--edge` | outline of anything you click or drag (3.5:1) |
+| `--text` / `--text-dim` | text (17:1 / 6.0:1); `--text` also fills primary buttons and the monitor bezel |
+| `--accent` | state: current level, active control, done goal, selected seat, the request in flight |
+| `--success` / `--warning` / `--danger` | simulation outcomes: 2xx and booked / 4xx and waiting / 5xx, no connection, overload, gave up |
+| `--type-web` / `--type-data` / `--type-cache` / `--type-queue` | what a node is and what a packet carries: servers and HTTP / PostgreSQL, PgBouncer and SQL / Redis / job queue |
+
+Every text colour is at least 4.5:1 on `--surface` and `--bg`; every control outline is at least 3:1. Every colour in the CSS is a token, or `color-mix()` of one.
+
+Space `--s1…--s7` = 4 · 8 · 12 · 16 · 24 · 32 · 48, for CSS spacing only (never simulation coordinates or zoom). Radius `--r-lg / --r-md / --r-sm` = 12 / 8 / 4.
+Type: Inter for all text (400 / 600 / 700); JetBrains Mono for code, HTTP, URLs, status codes and SQL, keeping their real case.
+Sizes: body 15 and 13; h1 24; h2 18; h3 15/600.
+
+## The rules
+
+### Space
+1. Spacing scale: 4 · 8 · 12 · 16 · 24 · 32 · 48 px only, for every margin, padding, gap and offset.
+2. A heading sits closer to what follows it than to what came before it (space above ≥ 2 × space below).
+3. Same kind of thing, same gap. Container padding is equal on all sides, or 12 × 16.
+4. Inner radius = outer radius − padding: 12 / 8 / 4. No other radii.
+
+### Alignment
+5. The sidebar sections share one left edge and one internal rhythm. The nav, sidebar and dock align to a shared grid.
+6. Icon buttons are square, icon centred: 32 with an 18 icon, or 28 with a 16 icon (lucide, stroke 1.8). Two sizes only.
+7. Hover never shifts the layout. Reserve space and change only opacity or background.
+
+### Restraint
+8. The accent colour means state only (current level, active control, done goal), never decoration.
+9. No gradients, no glows, no emoji, no UPPERCASE letter-spaced eyebrows, no pill badges, no pastel bento tints, no hover lift or shadow on content.
+10. Type: one text family. Two body sizes, 15 and 13, plus one size per heading level. Hierarchy from size and weight, not colour. Headings tightened −0.01 to −0.02em.
+11. Labels and tooltips are 1–2 words. No cheerful copy.
+12. Every control earns its place. Rarely used things (sources, the full glossary) go behind a disclosure. One way to do each thing.
+
+### Surfaces
+13. Sidebar, nav and dock are calm flat panels with a 1px hairline. Only things that float over the canvas (dock, modal, toast, inspector, trace, hint) get a shadow, and they share one soft shadow.
+14. Canvas background: a 1px dot grid every 24px, low contrast. No colour blobs, no animated backgrounds.
+
+### Motion
+15. Motion that shows the simulation (packets on wires, crowd dots, the queue draining, the hint hand showing a drag) is content. Keep it, consistent.
+16. Decorative motion goes: confetti, bursts, bouncing, pulsing, glowing. Level completion is a calm state change: a check mark, the stepper advancing, one line of text.
+
+### Theme
+17. Light only. The palette is the eight tokens above.
+
+## Where the rules do not apply
+
+- **Teaching content is not UI copy.** Rule 11 covers buttons, tooltips and labels. Story text, concept text, definitions and explanations in `src/canvas/data/*` are not shortened or rewritten.
+- **Colours that encode meaning stay distinct** (status tones, seat states, node types, packet kinds, new-concept highlights). They have their own tokens and are never folded into grey or the accent.
+- **Functional motion stays:** the hint hand acting out a step, packets on wires, crowd dots, the queue draining, the SMS arriving, loading spinners, and the goal `is-flash` highlight (now a fade, no bounce).
+- **Learning aids stay visible:** goals, Hint and Solve, and the current step are never behind a disclosure. Only sources and the full glossary are.
+- **Interactive objects may lift:** a card being dragged gets the floating shadow; a hovered card darkens its outline.
+
+## Canvas constraints
+
+- Node cards are 230px wide, matching the WireRenderer fallback for a port that has not been measured yet. Wires otherwise use the measured `[data-port-id]` centres.
+- Packet labels are measured with canvas `measureText` in the font `.packet-chip-text` uses (`LABEL_FONT` in WireRenderer.tsx). Change both together.
+- The dock wraps on narrow canvases. Its real bottom edge is published as `--dock-bottom`; fit-to-screen and the toast position read it. The bottom strip (`TRACE_RESERVE`) is kept free of nodes, so the trace (left) and the hint card (right) live there and never cover what they point at.
+
+## Decisions made during the redesign
+
+- Dark mode and its toggle removed (rule 17: light only).
+- Zoom in / zoom out buttons removed: the wheel already zooms (one way to do each thing). Fit stays.
+- Completion: the in-canvas burst and ribbon are gone. The sidebar shows "Level cleared." and a Continue button, the stepper marks the level with a check, and Continue opens the recap.
+- Berth buttons show the number only; the berth type is in the tooltip and on the Book button.
+- The browser's traffic-light dots and the monitor stand are gone. The dark bezel stays, so Raj's computer still reads as a computer.
+
+## Audit before the redesign (2026-12-13)
+
+Measured on the running app: default view, level in progress with the trace, level cleared, recap modal, quiz.
+
+**Global.** Four type families loaded (Bricolage Grotesque, Inter, Source Serif 4, JetBrains Mono), and Gasoek One / Plus Jakarta Sans declared but never loaded. Two competing token sets (`--c-*` "Ink & Brass" in canvas.css, `--bg-*`/`--bento-*` "Creem" in index.css). 368 CSS classes nothing referenced. A dark theme that doubles every token. Brass accent used as decoration (brand icon, primary buttons, node ports, hint border).
+
+**Nav.** Current level is a filled circle that also scales up 1.08 (layout shift). Passed levels are pastel green circles. A theme toggle that isn't needed. "Restart level" uses an icon and two words.
+
+**Sidebar.** UPPERCASE mono letter-spaced eyebrows on every section ("LEVEL 1 OF 8", "YOUR GOALS", "WHAT'S GOING ON"). Display font for the title. The one-line summary sits in a tinted box with a 3px brass bar. Goals are a bordered card that turns pastel green when done, and goals bounce when they complete. Story text in a serif face. New words as pill chips. The fact sits in a dashed box with a sparkle icon. Sources always on display. Body sizes of 12.5, 13, 13.5, 14, 14.5 and 15.5.
+
+**Canvas and dock.** The dock is two separate floating cards, each with its own shadow; labels are UPPERCASE mono at 9 and 10.5px. Node cards have shadows and pastel tinted icon tiles (sky, mint, coral, lavender). Wires have a sky halo, a glow animation when new, a running dash while dragging and a hover scale on the cut chip. Ports and the network jack pulse. Overloaded nodes pulse a red glow. Packets have a 25% halo and pill labels in five pastel hues. The monitor has traffic-light dots, a gradient stand and berth labels at 8.5px.
+
+**Overlays.** Level cleared fires confetti twice (in the canvas and again behind the modal), a ribbon with a green glow ring and a popping badge with a double ring. The recap modal is centred, with an UPPERCASE eyebrow and pill chips. The quiz had a pill eyebrow with a dot, letter badges, tinted cards and a nested "SOURCE" card. Toasts and the hint card use 4px coloured side bars. The inspector's eyebrow is UPPERCASE; its code block uses a hard-coded dark brown.
+
+## Tried and rejected
+
+- **Quizzes** (the "Check yourself" button, the quiz modal, the quiz chip in the sidebar and the quiz data in the curriculum). Removed completely at the user's request.

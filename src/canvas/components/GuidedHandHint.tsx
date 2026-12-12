@@ -69,12 +69,11 @@ export const GuidedHandHint: React.FC<GuidedHandHintProps> = ({
               } as React.CSSProperties
             }
           >
-            <span className="hint-ring" />
             <svg width="30" height="30" viewBox="0 0 24 24">
               <path
                 d="M10 2a2 2 0 0 0-2 2v7.5l-1.5-1.5a1.5 1.5 0 0 0-2.12 2.12l4.24 4.24c1.17 1.17 2.76 1.84 4.42 1.84h3.96a5 5 0 0 0 4.9-4l.8-4.8a2 2 0 0 0-1.97-2.33h-4.33V4a2 2 0 0 0-2-2h-4.4z"
-                fill="var(--c-brass)"
-                stroke="var(--c-bg-card)"
+                fill="var(--accent)"
+                stroke="var(--surface)"
                 strokeWidth="1.4"
               />
             </svg>
@@ -84,26 +83,26 @@ export const GuidedHandHint: React.FC<GuidedHandHintProps> = ({
 
       <div className="hint-card" onMouseDown={(e) => e.stopPropagation()}>
         <div className="hint-card-head">
-          {mode === 'autosolve' ? <Wand2 size={13} /> : <Lightbulb size={13} />}
+          {mode === 'autosolve' ? <Wand2 size={16} /> : <Lightbulb size={16} />}
           <span>
-            {finished ? 'Done' : mode === 'autosolve' ? `Solving: step ${currentIdx + 1} of ${steps.length}` : `Step ${currentIdx + 1} of ${steps.length}`}
+            {finished ? 'Done' : mode === 'autosolve' ? `Solving ${currentIdx + 1} of ${steps.length}` : `Step ${currentIdx + 1} of ${steps.length}`}
           </span>
-          <button className="icon-btn" onClick={onClose} title="Close">
-            <X size={13} />
+          <button className="icon-btn icon-btn-sm" onClick={onClose} title="Close">
+            <X size={16} />
           </button>
         </div>
         <p className="hint-card-text">
           {finished ? (
             <>
-              <CheckCircle2 size={13} className="tone-ok" /> Every step is done.
+              <CheckCircle2 size={16} /> Every step is done.
             </>
           ) : (
             current!.text
           )}
         </p>
         {!finished && mode === 'hint' && (
-          <button className="btn btn-ghost btn-sm" disabled={busy} onClick={() => onApplyStep(current!)}>
-            Do this step for me
+          <button className="btn btn-sm" disabled={busy} onClick={() => onApplyStep(current!)}>
+            Do it
           </button>
         )}
       </div>

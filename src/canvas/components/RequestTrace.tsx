@@ -29,7 +29,7 @@ export const RequestTrace: React.FC<RequestTraceProps> = ({ hops, activeIndex, r
       <button className="trace-head" onClick={() => setOpen((o) => !o)}>
         <span>Request trace</span>
         <span className="trace-count">{running ? `step ${activeIndex + 1} of ${hops.length}` : `${hops.length} steps`}</span>
-        <ChevronDown size={14} className="trace-chevron" />
+        <ChevronDown size={16} className="trace-chevron" />
       </button>
       {open && (
         <ol className="trace-list" ref={listRef}>
@@ -37,7 +37,7 @@ export const RequestTrace: React.FC<RequestTraceProps> = ({ hops, activeIndex, r
             const isNow = running && i === activeIndex;
             return (
               <li key={i} className={`trace-step ${isNow ? 'is-now' : ''} ${h.isError ? 'is-error' : ''} kind-${h.kind}`}>
-                <span className="trace-num">{isNow ? i + 1 : <Check size={10} />}</span>
+                <span className="trace-num">{isNow ? i + 1 : <Check size={16} />}</span>
                 <span className="trace-text">{h.trace}</span>
               </li>
             );
@@ -47,9 +47,9 @@ export const RequestTrace: React.FC<RequestTraceProps> = ({ hops, activeIndex, r
       )}
       {waiting && onNext && (
         <div className="trace-next">
-          <span>Read it, then continue</span>
+          <span>Paused</span>
           <button className="btn btn-primary btn-sm" onClick={onNext}>
-            Next step <ArrowRight size={13} /> <kbd>Space</kbd>
+            Next <ArrowRight size={16} /> <kbd>Space</kbd>
           </button>
         </div>
       )}

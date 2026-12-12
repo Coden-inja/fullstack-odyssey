@@ -22,12 +22,27 @@ interface WireRendererProps {
 }
 
 const PACKET_COLOR: Record<string, string> = {
-  http_req: 'var(--c-sky)',
-  http_resp: 'var(--c-mint)',
-  sql_query: 'var(--c-honey)',
-  sql_resp: 'var(--c-honey)',
-  redis: 'var(--c-coral)',
-  job: 'var(--c-lavender)'
+  http_req: 'var(--type-web)',
+  http_resp: 'var(--success)',
+  sql_query: 'var(--type-data)',
+  sql_resp: 'var(--type-data)',
+  redis: 'var(--type-cache)',
+  job: 'var(--type-queue)'
+};
+
+// Packet labels are measured in the font they are drawn in (.packet-chip-text), not estimated
+const LABEL_FONT = '600 13px "JetBrains Mono", ui-monospace, Consolas, monospace';
+const labelCache = new Map<string, number>();
+let measureCtx: CanvasRenderingContext2D | null = null;
+const labelWidth = (text: string) => {
+  const hit = labelCache.get(text);
+  if (hit !== undefined) return hit;
+  measureCtx ??= document.createElement('canvas').getContext('2d');
+  if (!measureCtx) return text.length * 8;
+  measureCtx.font = LABEL_FONT;
+  const w = measureCtx.measureText(text).width;
+  if (document.fonts?.status === 'loaded') labelCache.set(text, w); // don't cache a fallback-font width
+  return w;
 };
 
 // Cubic bezier between two ports; returns path data plus a point-at-t function
@@ -92,7 +107,6 @@ export const WireRenderer: React.FC<WireRendererProps> = ({
 
         return (
           <g key={wire.id} className={cls}>
-            <path d={d} className="wire-halo" />
             <path d={d} className="wire-line" />
             {flows && (flows[wire.id] ?? 0) > 0 &&
               (() => {
@@ -123,7 +137,7 @@ export const WireRenderer: React.FC<WireRendererProps> = ({
                     onDeleteWire(wire.id);
                   }}
                 >
-                  <title>Disconnect this wire</title>
+                  <title>Disconnect</title>
                   <circle r="10" className="cut-chip-bg" />
                   <text x="0" y="3.5" textAnchor="middle" className="cut-chip-icon">
                     ✕
@@ -148,16 +162,15 @@ export const WireRenderer: React.FC<WireRendererProps> = ({
         const { p1, p2 } = endpoints(wire);
         const t = Math.max(0, Math.min(1, pkt.progress / 100));
         const pos = curve(p1, p2).at(pkt.isReturn ? 1 - t : t);
-        const color = pkt.isError ? 'var(--c-coral)' : PACKET_COLOR[pkt.kind ?? 'http_req'];
-        const width = Math.round(pkt.label.length * 6.2 + 18);
+        const color = pkt.isError ? 'var(--danger)' : PACKET_COLOR[pkt.kind ?? 'http_req'];
+        const width = Math.ceil(labelWidth(pkt.label)) + 16;
 
         return (
           <g key={pkt.id} transform={`translate(${pos.x}, ${pos.y})`} className="packet">
-            <circle r="9" fill={color} opacity="0.25" />
-            <circle r="5" fill={color} />
-            <g transform={`translate(${-width / 2}, -30)`}>
-              <rect width={width} height="20" rx="10" className="packet-chip" style={{ stroke: color }} />
-              <text x={width / 2} y="13.5" textAnchor="middle" className="packet-chip-text">
+            <circle r="7" fill={color} stroke="var(--surface)" strokeWidth="2" />
+            <g transform={`translate(${-width / 2}, -36)`}>
+              <rect width={width} height="24" rx="4" className="packet-chip" style={{ stroke: color }} />
+              <text x={width / 2} y="16.5" textAnchor="middle" className="packet-chip-text">
                 {pkt.label}
               </text>
             </g>

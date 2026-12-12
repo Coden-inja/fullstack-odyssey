@@ -2,15 +2,11 @@ import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import {
   Compass,
   RotateCcw,
-  ZoomIn,
-  ZoomOut,
   Scan,
   Server,
   Zap,
   Cable,
   ListTodo,
-  Moon,
-  Sun,
   X,
   AlertCircle,
   CheckCircle2,
@@ -19,14 +15,9 @@ import {
   Lightbulb,
   Wand2,
   ArrowRight,
-  BookOpen,
-  Sparkles,
-  EyeOff,
   ChevronDown,
-  ExternalLink,
   Check,
-  Clock,
-  ArrowLeft
+  Clock
 } from 'lucide-react';
 import { CanvasNode, CanvasWire, ClientAction, LevelGoal, NodeType, SolutionStep, WirePacket } from './types';
 import { CANVAS_CURRICULUM } from './data/curriculum';
@@ -42,7 +33,6 @@ import { NodeRenderer, QueueState } from './components/NodeRenderer';
 import { AvatarState, BrowserMonitor, ClientState, CrowdView, initialClient } from './components/BrowserMonitor';
 import { WireRenderer } from './components/WireRenderer';
 import { NodeInspector } from './components/NodeInspector';
-import { QuizModal } from './components/QuizModal';
 import { GuidedHandHint, ScreenPoint } from './components/GuidedHandHint';
 import { RequestTrace } from './components/RequestTrace';
 import { LevelComplete } from './components/LevelComplete';
@@ -111,10 +101,10 @@ const store = {
 
 // Hardware the player may add, unlocked by the level that teaches it
 const DOCK: { type: NodeType; label: string; icon: React.ReactNode; from: number }[] = [
-  { type: 'server', label: 'Server', icon: <Server size={13} />, from: 3 },
-  { type: 'redis', label: 'Redis', icon: <Zap size={13} />, from: 4 },
-  { type: 'pool', label: 'PgBouncer', icon: <Cable size={13} />, from: 5 },
-  { type: 'queue', label: 'Job queue', icon: <ListTodo size={13} />, from: 7 }
+  { type: 'server', label: 'Server', icon: <Server size={16} />, from: 3 },
+  { type: 'redis', label: 'Redis', icon: <Zap size={16} />, from: 4 },
+  { type: 'pool', label: 'PgBouncer', icon: <Cable size={16} />, from: 5 },
+  { type: 'queue', label: 'Job queue', icon: <ListTodo size={16} />, from: 7 }
 ];
 
 let runCounter = 0;
@@ -127,7 +117,6 @@ export const CanvasWorkbench: React.FC = () => {
   const level = CANVAS_CURRICULUM[actIndex];
   const mech = level.mechanics;
 
-  const [theme, setTheme] = useState<'light' | 'dark'>(() => store.get('odyssey_theme', 'light'));
   const [zoom, setZoom] = useState(0.85);
   const [pan, setPan] = useState({ x: 40, y: 60 });
   const [nodes, setNodes] = useState<CanvasNode[]>(level.initialNodes);
@@ -150,16 +139,13 @@ export const CanvasWorkbench: React.FC = () => {
   const [now, setNow] = useState(() => performance.now());
   const [queue, setQueue] = useState<QueueState>({ depth: 0, sent: 0, working: false });
   const [passed, setPassed] = useState<number[]>(() => store.get('odyssey_passed', []));
-  const [quizPassed, setQuizPassed] = useState<number[]>(() => store.get('odyssey_quiz', []));
   const [celebrate, setCelebrate] = useState(false); // the recap modal: only ever opened by the player
   const [cleared, setCleared] = useState(0); // >0: show the in-canvas burst + ribbon (value = key)
   const [hintMode, setHintMode] = useState<'hint' | 'autosolve' | null>(null);
   const [speed, setSpeed] = useState<Speed>(() => store.get('odyssey_speed', 'slow'));
-  const [isQuizOpen, setIsQuizOpen] = useState(false);
   const [justConnected, setJustConnected] = useState<string | null>(null);
   const [flashGoals, setFlashGoals] = useState<number[]>([]);
   const [openConcept, setOpenConcept] = useState<string | null>(null);
-  const [glossaryOpen, setGlossaryOpen] = useState(false);
   const [flow, setFlow] = useState<FlowState>(emptyFlow);
   const [crowd, setCrowd] = useState<CrowdView>({ avatars: [], arriving: 0, waiting: 0, booked: 0, gaveUp: 0 });
   const [fitNonce, setFitNonce] = useState(0);
@@ -301,8 +287,10 @@ export const CanvasWorkbench: React.FC = () => {
     const minY = Math.min(...tl.map((p) => p.y)) - 40; // room for activity bubbles
     const maxX = Math.max(...br.map((p) => p.x)) + 30;
     const maxY = Math.max(...br.map((p) => p.y));
-    // bottom: always keep the request-trace strip clear so it never covers a node
-    const pad = { l: 24, r: 24, t: 64, b: TRACE_RESERVE };
+    // top: clear the dock, however many rows it wrapped to; bottom: keep the request-trace strip clear
+    const dock = vp.querySelector<HTMLElement>('.dock');
+    const top = dock ? dock.getBoundingClientRect().bottom - vr.top + 24 : 64;
+    const pad = { l: 24, r: 24, t: top, b: TRACE_RESERVE };
     const availW = vr.width - pad.l - pad.r;
     const availH = vr.height - pad.t - pad.b;
     const z = Math.max(0.45, Math.min(1, availW / (maxX - minX), availH / (maxY - minY)));
@@ -313,6 +301,16 @@ export const CanvasWorkbench: React.FC = () => {
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fitNonce]);
+
+  // the dock wraps on narrow canvases: publish its real bottom edge so panels below it never overlap it
+  useEffect(() => {
+    const vp = canvasRef.current;
+    const dock = vp?.querySelector<HTMLElement>('.dock');
+    if (!vp || !dock) return;
+    const ro = new ResizeObserver(() => vp.style.setProperty('--dock-bottom', `${dock.offsetTop + dock.offsetHeight}px`));
+    ro.observe(dock);
+    return () => ro.disconnect();
+  }, []);
 
   useEffect(() => {
     let t: number | undefined;
@@ -630,7 +628,6 @@ export const CanvasWorkbench: React.FC = () => {
       setCodeNodeId(null);
       setHintMode(null);
       setPendingWire(null);
-      setIsQuizOpen(false);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -729,14 +726,7 @@ export const CanvasWorkbench: React.FC = () => {
   const fact = level.facts[0];
 
   return (
-    <div
-      className="wb"
-      data-theme={theme}
-      onMouseMove={handleMouseMove}
-      onMouseUp={handleMouseUp}
-      onMouseLeave={handleMouseUp}
-    >
-
+    <div className="wb" onMouseMove={handleMouseMove} onMouseUp={handleMouseUp} onMouseLeave={handleMouseUp}>
       <header className="wb-nav">
         <div className="wb-brand">
           <Compass size={18} />
@@ -750,28 +740,16 @@ export const CanvasWorkbench: React.FC = () => {
               className={`wb-level ${i === actIndex ? 'is-current' : ''} ${passed.includes(i) ? 'is-passed' : ''}`}
               onClick={() => setActIndex(i)}
               title={`Level ${i + 1}: ${l.title}`}
+              aria-current={i === actIndex ? 'step' : undefined}
             >
-              {passed.includes(i) && i !== actIndex ? <Check size={12} /> : i + 1}
+              {passed.includes(i) && i !== actIndex ? <Check size={16} /> : i + 1}
             </button>
           ))}
         </nav>
 
         <div className="wb-nav-end">
-          <button
-            className="btn btn-ghost btn-sm"
-            onClick={() =>
-              setTheme((t) => {
-                const n = t === 'light' ? 'dark' : 'light';
-                store.set('odyssey_theme', n);
-                return n;
-              })
-            }
-            title="Switch light / dark"
-          >
-            {theme === 'light' ? <Moon size={14} /> : <Sun size={14} />}
-          </button>
-          <button className="btn btn-ghost btn-sm" onClick={() => loadLevel(actIndex)} title="Start this level over">
-            <RotateCcw size={14} /> Restart level
+          <button className="btn" onClick={() => loadLevel(actIndex)} title="Restart level">
+            <RotateCcw size={16} /> Restart
           </button>
         </div>
       </header>
@@ -779,141 +757,127 @@ export const CanvasWorkbench: React.FC = () => {
       <div className="wb-body">
         {/* ── left: what to do and why ─────────────────────────────── */}
         <aside className="wb-side">
-          <div className="side-eyebrow">
-            Level {level.levelNumber} of {CANVAS_CURRICULUM.length}
-            {quizPassed.includes(actIndex) && <span className="chip chip-ok"><Check size={11} /> quiz</span>}
-          </div>
-          <h1 className="side-title">{level.title}</h1>
-          <p className="side-subtitle">{level.subtitle}</p>
+          <header className="side-head">
+            <p className="side-meta">
+              Level {level.levelNumber} of {CANVAS_CURRICULUM.length}
+            </p>
+            <h1 className="side-title">{level.title}</h1>
+            <p className="side-meta">{level.subtitle}</p>
+          </header>
 
-          <div className="side-oneline">
+          <p className="side-lead">
             <ConceptText text={level.inOneLine} level={level.levelNumber} newIds={level.introduces} />
-          </div>
+          </p>
 
-          <section className={`side-goals ${isComplete ? 'is-complete' : ''}`}>
-            <div className="side-section-head">
-              <span>Your goals</span>
-              <span className="side-progress">
+          <section className="side-section">
+            <h2 className="side-h">
+              Goals
+              <span className="side-count">
                 {doneCount}/{level.goals.length}
               </span>
-            </div>
-            <div className="goal-bar">
+            </h2>
+            <div className="goal-bar" aria-hidden>
               <span style={{ width: `${(doneCount / level.goals.length) * 100}%` }} />
             </div>
             <ol className="goal-list">
               {level.goals.map((g, i) => (
                 <li key={i} className={`goal ${goalStates[i] ? 'is-done' : ''} ${flashGoals.includes(i) ? 'is-flash' : ''}`}>
-                  {goalStates[i] ? <CheckCircle2 size={15} /> : <Circle size={15} />}
+                  {goalStates[i] ? <CheckCircle2 size={16} /> : <Circle size={16} />}
                   <span>{g.label}</span>
                 </li>
               ))}
             </ol>
             {isComplete ? (
-              <button className="btn btn-primary btn-block" onClick={() => setCelebrate(true)}>
-                <Sparkles size={14} /> Level cleared
-                {actIndex < CANVAS_CURRICULUM.length - 1 && (
-                  <>
-                    {' '}
-                    · next <ArrowRight size={14} />
-                  </>
-                )}
-              </button>
+              <div className="goal-actions">
+                <span className="goal-cleared">Level cleared.</span>
+                <button className="btn btn-primary" onClick={() => setCelebrate(true)}>
+                  Continue <ArrowRight size={16} />
+                </button>
+              </div>
             ) : (
               <div className="goal-actions">
-                <button className="btn btn-ghost btn-sm" onClick={() => setHintMode((m) => (m === 'hint' ? null : 'hint'))}>
-                  <Lightbulb size={13} /> {hintMode === 'hint' ? 'Hide hint' : 'Show me how'}
+                <button className={`btn ${hintMode === 'hint' ? 'is-on' : ''}`} onClick={() => setHintMode((m) => (m === 'hint' ? null : 'hint'))}>
+                  <Lightbulb size={16} /> Hint
                 </button>
-                <button className="btn btn-quiet btn-sm" onClick={() => setHintMode('autosolve')}>
-                  <Wand2 size={13} /> Solve it for me
+                <button className={`btn ${hintMode === 'autosolve' ? 'is-on' : ''}`} onClick={() => setHintMode('autosolve')}>
+                  <Wand2 size={16} /> Solve
                 </button>
               </div>
             )}
           </section>
 
-          <section className="side-story">
-            <div className="side-section-head">
-              <span>What’s going on</span>
-            </div>
+          <section className="side-section">
+            <h2 className="side-h">Story</h2>
             <p>
               <ConceptText text={level.storyNarrative} level={level.levelNumber} newIds={level.introduces} />
             </p>
-            {level.hiddenNote && (
-              <p className="side-hidden">
-                <EyeOff size={12} /> {level.hiddenNote}
-              </p>
-            )}
+            {level.hiddenNote && <p className="side-note">{level.hiddenNote}</p>}
           </section>
 
-          <section className="side-words">
-            <div className="side-section-head">
-              <span>New words</span>
-              <span className="side-progress">{level.introduces.length}</span>
-            </div>
-            <div className="chips">
+          <section className="side-section">
+            <h2 className="side-h">New words</h2>
+            <div className="terms">
               {level.introduces.map((id) => {
                 const c = conceptById(id)!;
                 return (
-                  <button key={id} className={`chip ${openConcept === id ? 'is-open' : ''}`} onClick={() => setOpenConcept((o) => (o === id ? null : id))}>
+                  <button
+                    key={id}
+                    className={`term ${openConcept === id ? 'is-on' : ''}`}
+                    aria-expanded={openConcept === id}
+                    onClick={() => setOpenConcept((o) => (o === id ? null : id))}
+                  >
                     {c.term}
                   </button>
                 );
               })}
             </div>
-            {openConcept && <p className="word-def">{conceptById(openConcept)?.definition}</p>}
+            {openConcept && <p className="side-note">{conceptById(openConcept)?.definition}</p>}
           </section>
 
-          <section className="side-fact">
-            <Sparkles size={13} />
-            <p>{fact}</p>
+          <section className="side-section">
+            <h2 className="side-h">History</h2>
+            <p className="side-note">{fact}</p>
           </section>
 
-          <section className="side-check">
-            <button className="btn btn-ghost btn-block" onClick={() => setIsQuizOpen(true)}>
-              <BookOpen size={14} /> Check yourself: one question
-            </button>
-          </section>
-
-          <section className="side-sources">
-            <div className="side-section-head">
-              <span>Sources</span>
-            </div>
-            <ul>
-              {level.sources.map((s, i) => (
-                <li key={i}>
-                  {s.url ? (
-                    <a href={s.url} target="_blank" rel="noreferrer">
-                      <b>{s.name}</b> · {s.title} <ExternalLink size={10} />
-                    </a>
-                  ) : (
-                    <span>
-                      <b>{s.name}</b> · {s.title}
-                    </span>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </section>
-
-          <section className="side-glossary">
-            <button className="side-section-head as-button" onClick={() => setGlossaryOpen((o) => !o)}>
-              <span>All words so far</span>
-              <span className="side-progress">
-                {allSoFar.length} <ChevronDown size={12} className={glossaryOpen ? 'flip' : ''} />
-              </span>
-            </button>
-            {glossaryOpen && (
-              <dl>
+          <div className="side-more">
+            <details className="disclosure">
+              <summary>
+                Sources <span className="side-count">{level.sources.length}</span>
+                <ChevronDown size={16} />
+              </summary>
+              <ul className="source-list">
+                {level.sources.map((s, i) => (
+                  <li key={i}>
+                    {s.url ? (
+                      <a href={s.url} target="_blank" rel="noreferrer">
+                        {s.name}: {s.title}
+                      </a>
+                    ) : (
+                      <span>
+                        {s.name}: {s.title}
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </details>
+            <details className="disclosure">
+              <summary>
+                Glossary <span className="side-count">{allSoFar.length}</span>
+                <ChevronDown size={16} />
+              </summary>
+              <dl className="glossary">
                 {allSoFar.map((c) => (
                   <div key={c.id}>
                     <dt>
-                      {c.term} <span className="gl-level">L{c.level}</span>
+                      {c.term} <span className="side-count">L{c.level}</span>
                     </dt>
                     <dd>{c.definition}</dd>
                   </div>
                 ))}
               </dl>
-            )}
-          </section>
+            </details>
+          </div>
         </aside>
 
         {/* ── right: the system ──────────────────────────────────── */}
@@ -928,7 +892,7 @@ export const CanvasWorkbench: React.FC = () => {
           }}
           onWheel={(e) => {
             // panels scroll their own content; only the canvas itself zooms
-            if ((e.target as Element).closest('.trace, .inspector, .hint-card, .dock, .toast, .cleared-ribbon')) return;
+            if ((e.target as Element).closest('.trace, .inspector, .hint-card, .dock, .toast')) return;
             const rect = canvasRef.current!.getBoundingClientRect();
             zoomAround(e.deltaY < 0 ? 1.08 : 1 / 1.08, e.clientX - rect.left, e.clientY - rect.top);
           }}
@@ -964,7 +928,7 @@ export const CanvasWorkbench: React.FC = () => {
                     client={client}
                     crowd={level.trafficControl ? crowd : undefined}
                     now={now}
-                    busyLabel={speed === 'step' && hintMode !== 'autosolve' && run ? `Step ${activeIdx + 1} of ${run.hops.length}: see the trace` : undefined}
+                    busyLabel={speed === 'step' && hintMode !== 'autosolve' && run ? `Step ${activeIdx + 1} of ${run.hops.length}` : undefined}
                     isPendingWireActive={!!pendingWire}
                     onAction={startRequest}
                     onSelectBerth={(berth) => setClient((c) => ({ ...c, berth }))}
@@ -994,30 +958,34 @@ export const CanvasWorkbench: React.FC = () => {
 
           <div className="dock" onMouseDown={(e) => e.stopPropagation()}>
             {level.trafficControl && (
-              <div className="dock-group" title={`Simulated time runs ${TIME_SCALE}× faster than real time. Each moving dot on a wire is about ${inr(dotScale)} requests per second.`}>
-                <Clock size={13} />
+              <div className="dock-group" title="Simulated time">
+                <Clock size={16} />
                 <span className="dock-value">{clockText(flow.t)}</span>
-                <span className="dock-label">×{TIME_SCALE}</span>
-                <span className="dock-dot" /> <span className="dock-legend">= {inr(dotScale)} req/s</span>
+                <span className="dock-dim">×{TIME_SCALE}</span>
+                <span className="dock-dot" aria-hidden />
+                <span className="dock-dim">{inr(dotScale)} req/s</span>
               </div>
             )}
-            <div className="dock-group" title="How fast a request plays out on the wires">
+            <div className="dock-group">
               <span className="dock-label">Speed</span>
-              {(['step', 'slow', 'normal'] as Speed[]).map((sp) => (
-                <button
-                  key={sp}
-                  className={`seg-btn ${speed === sp ? 'is-on' : ''}`}
-                  onClick={() => {
-                    setSpeed(sp);
-                    store.set('odyssey_speed', sp);
-                  }}
-                >
-                  {sp === 'step' ? 'Step' : sp === 'slow' ? 'Slow' : 'Normal'}
-                </button>
-              ))}
+              <div className="seg" role="group" aria-label="Speed">
+                {(['step', 'slow', 'normal'] as Speed[]).map((sp) => (
+                  <button
+                    key={sp}
+                    className={`seg-btn ${speed === sp ? 'is-on' : ''}`}
+                    aria-pressed={speed === sp}
+                    onClick={() => {
+                      setSpeed(sp);
+                      store.set('odyssey_speed', sp);
+                    }}
+                  >
+                    {sp === 'step' ? 'Step' : sp === 'slow' ? 'Slow' : 'Normal'}
+                  </button>
+                ))}
+              </div>
             </div>
             {level.trafficControl && (
-              <label className="dock-group" title="How many requests per second arrive at the site">
+              <label className="dock-group">
                 <span className="dock-label">Traffic</span>
                 <input
                   type="range"
@@ -1028,67 +996,37 @@ export const CanvasWorkbench: React.FC = () => {
                   value={rps}
                   onChange={(e) => setRps(parseInt(e.target.value, 10))}
                 />
-                <span className="dock-value">{rps.toLocaleString('en-US')} req/s</span>
+                <span className="dock-value dock-rps">{rps.toLocaleString('en-US')} req/s</span>
               </label>
             )}
             {DOCK.some((d) => level.levelNumber >= d.from) && (
               <div className="dock-group">
                 <span className="dock-label">Add</span>
                 {DOCK.filter((d) => level.levelNumber >= d.from).map((d) => (
-                  <button key={d.type} className="btn btn-ghost btn-sm" onClick={() => addNode(d.type)} title={`Add a ${d.label}`}>
+                  <button key={d.type} className="btn btn-sm" onClick={() => addNode(d.type)}>
                     {d.icon} {d.label}
                   </button>
                 ))}
               </div>
             )}
             <div className="dock-group">
-              <button className="icon-btn" onClick={() => zoomAround(1 / 1.15)} title="Zoom out">
-                <ZoomOut size={14} />
-              </button>
-              <span className="dock-zoom">{Math.round(zoom * 100)}%</span>
-              <button className="icon-btn" onClick={() => zoomAround(1.15)} title="Zoom in">
-                <ZoomIn size={14} />
-              </button>
-              <button className="icon-btn" onClick={() => setFitNonce((n) => n + 1)} title="Fit everything on screen">
-                <Scan size={14} />
+              <button className="icon-btn icon-btn-sm" onClick={() => setFitNonce((n) => n + 1)} title="Fit">
+                <Scan size={16} />
               </button>
             </div>
           </div>
 
           {toast && (
-            <div className={`toast toast-${toast.type}`} onMouseDown={(e) => e.stopPropagation()}>
+            <div className={`toast toast-${toast.type}`} role="status" onMouseDown={(e) => e.stopPropagation()}>
               {toast.type === 'error' ? <AlertCircle size={16} /> : toast.type === 'success' ? <CheckCircle2 size={16} /> : <Info size={16} />}
-              <div>
+              <div className="toast-body">
                 <div className="toast-title">{toast.title}</div>
                 {toast.message && <div className="toast-msg">{toast.message}</div>}
               </div>
-              <button className="icon-btn" onClick={() => setToast(null)} title="Dismiss">
-                <X size={13} />
+              <button className="icon-btn icon-btn-sm" onClick={() => setToast(null)} title="Dismiss">
+                <X size={16} />
               </button>
             </div>
-          )}
-
-          {cleared > 0 && (
-            <>
-              <div className="lc-burst is-inline" key={cleared} aria-hidden>
-                {Array.from({ length: 28 }, (_, i) => (
-                  <i
-                    key={i}
-                    className={`lc-bit hue-${i % 4}`}
-                    style={{ '--a': `${(360 / 28) * i}deg`, '--d': `${110 + (i % 5) * 30}px`, animationDelay: `${(i % 6) * 25}ms` } as React.CSSProperties}
-                  />
-                ))}
-              </div>
-              <div className="cleared-ribbon" onMouseDown={(e) => e.stopPropagation()}>
-                <CheckCircle2 size={16} />
-                <span>
-                  <b>Level {level.levelNumber} cleared.</b> Take your time with the result and the trace.
-                </span>
-                <button className="btn btn-primary btn-sm" onClick={() => setCelebrate(true)}>
-                  What I learned <ArrowRight size={13} />
-                </button>
-              </div>
-            </>
           )}
 
           {traceRun && (
@@ -1127,20 +1065,6 @@ export const CanvasWorkbench: React.FC = () => {
           onStay={() => setCelebrate(false)}
         />
       )}
-
-      <QuizModal
-        quiz={level.quiz}
-        actTitle={level.title}
-        isOpen={isQuizOpen}
-        onClose={() => setIsQuizOpen(false)}
-        onPassedQuiz={() =>
-          setQuizPassed((q) => {
-            const next = [...new Set([...q, actIndex])];
-            store.set('odyssey_quiz', next);
-            return next;
-          })
-        }
-      />
     </div>
   );
 };

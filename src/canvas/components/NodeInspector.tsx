@@ -19,17 +19,17 @@ export const NodeInspector: React.FC<NodeInspectorProps> = ({ node, source, onCl
     <aside className="inspector" onMouseDown={(e) => e.stopPropagation()}>
       <header className="inspector-head">
         <div>
-          <div className="inspector-eyebrow">{node.type === 'browser' ? 'client' : node.type}</div>
+          <p className="inspector-meta">{node.type === 'browser' ? 'Client' : node.type[0].toUpperCase() + node.type.slice(1)}</p>
           <h3 className="inspector-title">{node.title}</h3>
         </div>
-        <button className="icon-btn" onClick={onClose} title="Close (Esc)">
-          <X size={16} />
+        <button className="icon-btn" onClick={onClose} title="Close">
+          <X size={18} />
         </button>
       </header>
       <p className="inspector-blurb">{NODE_BLURB[node.type]}</p>
       <div className="inspector-file">
-        <FileCode2 size={12} /> {source.filename}
-        <span className="inspector-live">updates as you rewire</span>
+        <FileCode2 size={16} /> {source.filename}
+        <span className="inspector-live">Live</span>
       </div>
       <pre className="inspector-code">
         <code>{source.code}</code>

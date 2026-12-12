@@ -25,12 +25,12 @@ interface NodeRendererProps {
 }
 
 const ICONS: Record<string, React.ReactNode> = {
-  balancer: <Shield size={14} />,
-  server: <Server size={14} />,
-  redis: <Zap size={14} />,
-  database: <Database size={14} />,
-  queue: <ListTodo size={14} />,
-  pool: <Cable size={14} />
+  balancer: <Shield size={16} />,
+  server: <Server size={16} />,
+  redis: <Zap size={16} />,
+  database: <Database size={16} />,
+  queue: <ListTodo size={16} />,
+  pool: <Cable size={16} />
 };
 
 const Row: React.FC<{ label: string; value: React.ReactNode; tone?: 'ok' | 'warn' | 'err' }> = ({ label, value, tone }) => (
@@ -161,7 +161,7 @@ export const NodeRenderer: React.FC<NodeRendererProps> = ({
     >
       {activity && (
         <div className="nc-activity">
-          <Cog size={11} className="spin" /> {activity}
+          <Cog size={16} className="spin" /> {activity}
         </div>
       )}
 
@@ -172,7 +172,7 @@ export const NodeRenderer: React.FC<NodeRendererProps> = ({
           data-node-id={node.id}
           data-port-dir="in"
           data-port-id={p}
-          title="Drop a wire here"
+          title="Input"
           onMouseDown={(e) => {
             e.stopPropagation();
             onStartWire(node.id, p, false, e);
@@ -189,17 +189,17 @@ export const NodeRenderer: React.FC<NodeRendererProps> = ({
         <span className="nc-title">{node.title}</span>
         <button
           className="nc-code-btn"
-          title="See this node’s code"
+          title="Code"
           onMouseDown={(e) => e.stopPropagation()}
           onClick={() => onOpenCode(node.id)}
         >
-          <Code2 size={12} />
+          <Code2 size={16} />
         </button>
       </div>
       <div className="nc-body">
         {body}
         {metrics.waitS !== undefined && levelNumber >= 2 && (metrics.waiting ?? 0) > 0 && (
-          <div className="nc-line" title="Requests waiting in front of this node. Full bar = 10 s of work: anyone further back times out.">
+          <div className="nc-line" title="Queue">
             <div className="nc-line-bar">
               <span style={{ width: `${Math.min(100, (metrics.waitS / 10) * 100)}%` }} />
             </div>
@@ -216,7 +216,7 @@ export const NodeRenderer: React.FC<NodeRendererProps> = ({
           data-node-id={node.id}
           data-port-dir="out"
           data-port-id={p}
-          title="Drag a wire from here"
+          title="Output"
           onMouseDown={(e) => {
             e.stopPropagation();
             onStartWire(node.id, p, true, e);

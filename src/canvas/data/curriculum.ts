@@ -50,19 +50,6 @@ export const CANVAS_CURRICULUM: LevelDefinition[] = [
       'IRCTC started selling train tickets online in 2002. Before that, every berth was booked at a counter window.',
       'The first message sent over ARPANET, in October 1969, was “LO”. The receiving computer crashed before the rest of “LOGIN” arrived.'
     ],
-    quiz: {
-      question: `${G} presses Book while Server 1’s process is restarting. What happens?`,
-      options: [
-        'The request waits inside Server 1 until the process comes back',
-        'Nothing is listening on port 3000, so the connection is refused and he gets an error',
-        'PostgreSQL answers the browser directly instead',
-        'The browser saves the booking itself and sends it later'
-      ],
-      correctIndex: 1,
-      explanation:
-        'A server is a running process. While it restarts, no program is listening on port 3000, so the operating system refuses the connection straight away. Request-response only works if client and server are both up at the same moment; otherwise the client has to try again.',
-      referenceSource: { title: 'allahabadi.dev', chapterOrSection: 'Request-Response pattern' }
-    }
   },
 
   // ─────────────────────────────────────────────── LEVEL 2
@@ -99,14 +86,6 @@ export const CANVAS_CURRICULUM: LevelDefinition[] = [
       'The Tatkal scheme for last-minute train bookings began in 1997. Since 2015, AC Tatkal opens at 10:00 AM and non-AC at 11:00 AM.',
       'Little’s Law was proved by John Little in 1961. It holds for almost anything that things enter and leave: ticket windows, toll plazas, servers.'
     ],
-    quiz: {
-      question: 'Server 1 finishes 250 requests per second and 400 arrive every second. After 10 seconds, about how many are waiting?',
-      options: ['None: it catches up eventually', 'About 1,500: 150 more pile up every second and none of them leave early', 'About 400', 'About 250'],
-      correctIndex: 1,
-      explanation:
-        '400 arrive and 250 finish each second, so 150 are added to the line every second: 1,500 after 10 seconds. By Little’s Law the wait grows with the line, which is why every new request ends in a timeout, not only “the extra 150”.',
-      referenceSource: { title: 'backendengineer.in', chapterOrSection: 'Latency vs Throughput' }
-    }
   },
 
   // ─────────────────────────────────────────────── LEVEL 3
@@ -151,14 +130,6 @@ export const CANVAS_CURRICULUM: LevelDefinition[] = [
       'In October 2014 Flipkart’s first Big Billion Day sale buckled under the traffic, and its founders emailed every customer an apology the next day.',
       'Nginx was written by Igor Sysoev to handle 10,000 simultaneous connections on one machine, a challenge named “the C10k problem” in 1999.'
     ],
-    quiz: {
-      question: 'Two instances, each with a capacity of 250 requests per second, sit behind a round-robin load balancer. What’s the most traffic they can take before requests pile up?',
-      options: ['250 requests per second', '500 requests per second', '1,000 requests per second', 'No limit: the load balancer absorbs the rest'],
-      correctIndex: 1,
-      explanation:
-        'Round-robin gives each instance half the requests, so each reaches its 250 limit when 500 arrive in total. Past that you’re back in Level 2, just with two lines. The load balancer only forwards requests; it doesn’t do the work.',
-      referenceSource: { title: 'ByteByteGo', chapterOrSection: 'Top 6 Load Balancing Algorithms Every Developer Should Know' }
-    }
   },
 
   // ─────────────────────────────────────────────── LEVEL 4
@@ -206,19 +177,6 @@ export const CANVAS_CURRICULUM: LevelDefinition[] = [
       'Hotmail, one of the first free web email services, was co-founded in 1996 by Sabeer Bhatia, who grew up in Bengaluru.',
       'Cookies were invented in 1994 by Lou Montulli at Netscape, so an online shopping cart could remember what you’d put in it.'
     ],
-    quiz: {
-      question: `Instead of Redis, you configure the load balancer to always send ${G} to Server 1. What breaks?`,
-      options: [
-        'Nothing: this is just as good',
-        'When Server 1 restarts, every session in its memory is gone and all those users are logged out',
-        'Server 2 receives all the traffic',
-        'The browser stops sending cookies'
-      ],
-      correctIndex: 1,
-      explanation:
-        'Pinning each user to one instance (often called sticky sessions) hides the problem but keeps the servers stateful. Restart or remove Server 1 and everyone it remembered is a stranger again. With sessions in Redis, any instance can disappear and nobody is logged out.',
-      referenceSource: { title: 'The Twelve-Factor App', chapterOrSection: 'VI. Processes' }
-    }
   },
 
   // ─────────────────────────────────────────────── LEVEL 5
@@ -264,19 +222,6 @@ export const CANVAS_CURRICULUM: LevelDefinition[] = [
       'C-DOT, set up in 1984 under Sam Pitroda, built the digital telephone exchanges that took phone lines to small-town India.',
       'PostgreSQL grew out of POSTGRES, a research project Michael Stonebraker started at UC Berkeley in 1986.'
     ],
-    quiz: {
-      question: 'PgBouncer keeps 20 connections open. What does it actually save?',
-      options: [
-        'It merges 20 queries into one before sending them',
-        'It skips opening a new connection per query and keeps PostgreSQL under its connection limit',
-        'It stores query results in memory so PostgreSQL is asked less often',
-        'It makes PostgreSQL read the disk faster'
-      ],
-      correctIndex: 1,
-      explanation:
-        'A common belief is that pooling batches queries. It doesn’t: each query still runs on its own. What it removes is the cost of opening connections (about 40 ms each in Hussein Nasser’s Node.js benchmark, against about 19 ms with a pool) and the hundreds of PostgreSQL processes that direct connections would create.',
-      referenceSource: { title: 'Hussein Nasser', chapterOrSection: 'Connection Pooling in PostgreSQL with NodeJS (Performance Numbers)' }
-    }
   },
 
   // ─────────────────────────────────────────────── LEVEL 6
@@ -320,14 +265,6 @@ export const CANVAS_CURRICULUM: LevelDefinition[] = [
       'When Coldplay’s India concert tickets went on sale in September 2024, more than a crore people reportedly waited in line online at the same moment.',
       'Memcached, the cache much of the early web leaned on, was written by Brad Fitzpatrick in 2003 for LiveJournal.'
     ],
-    quiz: {
-      question: 'Availability for coach B2 is cached with a 5-second TTL. Someone books berth 12. What can everyone else see for up to 5 seconds?',
-      options: ['The new count, immediately', 'The old count: the cached copy only changes when its TTL runs out', 'An error page', 'Nothing until PostgreSQL restarts'],
-      correctIndex: 1,
-      explanation:
-        'A cache trades freshness for speed. An availability count up to 5 seconds old is fine; the booking itself still goes straight to PostgreSQL, so two people can never get the same berth. Choosing a TTL is choosing how stale an answer you can live with.',
-      referenceSource: { title: 'Hello Interview', chapterOrSection: '4 Ways to Fix Cache Stampede' }
-    }
   },
 
   // ─────────────────────────────────────────────── LEVEL 7
@@ -369,13 +306,6 @@ export const CANVAS_CURRICULUM: LevelDefinition[] = [
       'UPI went live in 2016. By August 2023 it was handling more than 1,000 crore payments a month.',
       'Ray Tomlinson sent the first network email in 1971 and picked “@” to separate the user from the machine. Email has always been store-and-forward: nobody waits for delivery.'
     ],
-    quiz: {
-      question: 'Which step must stay synchronous inside the booking request?',
-      options: ['Sending the confirmation SMS', 'Making the PDF e-ticket', 'Writing the booking row to PostgreSQL', `Recording that ${G} pressed Book, for analytics`],
-      correctIndex: 2,
-      explanation: `Use the test: if this fails, should the booking fail? Only for the database write: if it fails, ${G} has no berth and must be told now. The SMS, the PDF and the analytics can fail and be retried later without changing whether he has a berth, so they go on the queue.`,
-      referenceSource: { title: 'allahabadi.dev', chapterOrSection: 'Request-Response: the test that actually works' }
-    }
   },
 
   // ─────────────────────────────────────────────── LEVEL 8
@@ -420,18 +350,5 @@ export const CANVAS_CURRICULUM: LevelDefinition[] = [
       'The B-tree was invented by Rudolf Bayer and Edward McCreight at Boeing’s research labs in 1970. Nobody agrees what the B stands for.',
       'Consistent hashing was published at MIT in 1997 by David Karger and colleagues, and became the foundation of Akamai.'
     ],
-    quiz: {
-      question: `You add a 4th shard and change the rule to user_id % 4. What happens to ${G} (user 42)?`,
-      options: [
-        'Nothing changes for him',
-        '42 % 4 = 2, so his bookings are now looked for on Shard C, where they don’t exist until rows are moved',
-        'His bookings are copied to every shard automatically',
-        'PostgreSQL refuses the new rule'
-      ],
-      correctIndex: 1,
-      explanation:
-        'Plain modulo ties every row to the number of shards. Change 3 to 4 and most user_ids now map to a different shard, so most rows have to move before anyone can find their bookings. Consistent hashing is the placement rule designed for this: adding one shard moves only about 1/(N+1) of the rows.',
-      referenceSource: { title: 'DDIA (Martin Kleppmann)', chapterOrSection: 'Chapter 6: Partitioning' }
-    }
   }
 ];
