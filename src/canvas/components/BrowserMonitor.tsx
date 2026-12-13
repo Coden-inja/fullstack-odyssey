@@ -37,7 +37,8 @@ export interface CrowdView {
   arriving: number;
   waiting: number;
   booked: number;
-  gaveUp: number;
+  gaveUp: number; // timed out in line
+  failed: number; // got an error: no connection, session lost, refused
 }
 
 const SHORT: Record<string, string> = { Lower: 'L', Middle: 'M', Upper: 'U', 'Side lower': 'SL', 'Side upper': 'SU' };
@@ -101,7 +102,7 @@ export const BrowserMonitor: React.FC<BrowserMonitorProps> = ({
           <div className="crowd-head">
             <span className="crowd-title">Others booking</span>
             <span className="crowd-legend">
-              <i className="av av-waiting" /> waiting <i className="av av-booked" /> booked <i className="av av-gaveup" /> gave up
+              <i className="av av-waiting" /> waiting <i className="av av-booked" /> booked <i className="av av-gaveup" /> gave up <i className="av av-error" /> error
             </span>
           </div>
           <div className="crowd-faces">
@@ -123,6 +124,9 @@ export const BrowserMonitor: React.FC<BrowserMonitorProps> = ({
             </span>
             <span className={crowd.gaveUp > 0 ? 'tone-err' : ''}>
               <b>{inr(crowd.gaveUp)}</b>/s gave up
+            </span>
+            <span className={crowd.failed > 0 ? 'tone-err' : ''}>
+              <b>{inr(crowd.failed)}</b>/s failed
             </span>
           </div>
         </div>

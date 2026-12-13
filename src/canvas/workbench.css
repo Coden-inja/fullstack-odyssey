@@ -1221,13 +1221,17 @@
 .av-booked {
   background: var(--success);
 }
-.av-gaveup,
-.av-error {
+.av-gaveup {
   background: var(--danger);
+}
+.av-error {
+  /* a ring, not a dot: an error is not the same as giving up after waiting */
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--danger);
 }
 .crowd-stats {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr 1fr 1fr;
   gap: var(--s1) var(--s3);
   color: var(--text-dim);
 }

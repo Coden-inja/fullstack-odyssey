@@ -12,6 +12,7 @@ import {
   ArrowRight,
   ChevronDown,
   Check,
+  Pause,
   Clock
 } from 'lucide-react';
 import { CanvasNode, CanvasWire, ClientAction, LevelGoal, NodeType, SolutionStep, WirePacket } from './types';
@@ -145,7 +146,7 @@ export const CanvasWorkbench: React.FC = () => {
   const [openConcept, setOpenConcept] = useState<string | null>(null);
   const [refNode, setRefNode] = useState<string | null>(null); // node named in the story under the pointer
   const [flow, setFlow] = useState<FlowState>(emptyFlow);
-  const [crowd, setCrowd] = useState<CrowdView>({ avatars: [], arriving: 0, waiting: 0, booked: 0, gaveUp: 0 });
+  const [crowd, setCrowd] = useState<CrowdView>({ avatars: [], arriving: 0, waiting: 0, booked: 0, gaveUp: 0, failed: 0 });
   const [fitNonce, setFitNonce] = useState(0);
   const [guideOpen, setGuideOpen] = useState(false); // the mascot explains the last response on the laptop
   const [touring, setTouring] = useState(() => !store.get('odyssey_toured', false));
@@ -211,14 +212,15 @@ export const CanvasWorkbench: React.FC = () => {
   // ── the crowd: a fluid model stepped every 100 ms (×TIME_SCALE simulated) ──
   const flowRef = useRef<FlowState>(emptyFlow());
   const avatarsRef = useRef<{ s: AvatarState; until: number; pending?: AvatarState }[]>([]);
-  const live = useRef({ nodes, wires, rps, mech, rr, warmCaches });
-  live.current = { nodes, wires, rps, mech, rr, warmCaches };
+  const live = useRef({ nodes, wires, rps, mech, rr, warmCaches, simScale: TIME_SCALE });
 
   useEffect(() => {
     const TICK_S = 0.1;
     const t = setInterval(() => {
       const L = live.current;
-      const next = stepFlow(flowRef.current, L.nodes, L.wires, L.rps, L.mech, TICK_S * TIME_SCALE);
+      // While Bukesh's request is shown in slow motion, simulated time holds still (see simScale)
+      if (!L.simScale) return;
+      const next = stepFlow(flowRef.current, L.nodes, L.wires, L.rps, L.mech, TICK_S * L.simScale);
       flowRef.current = next;
       setFlow(next);
 
@@ -228,11 +230,18 @@ export const CanvasWorkbench: React.FC = () => {
       // session not found, refused connection), that share of the crowd fails too, not all or nothing.
       const picks = Math.max(1, trafficTargets(L.nodes, L.wires).backends.length);
       let fails = 0;
+      let okMs = 0;
       for (let k = 0; k < picks; k++) {
         const p = simulateRequest({ nodes: L.nodes, wires: L.wires, flow: next, mechanics: L.mech, action: 'buy', berth: '1', rrCursor: L.rr + k, warmCaches: L.warmCaches });
         if ([0, 401, 500, 502].includes(p.status)) fails++;
+        else okMs += p.latencyMs;
       }
       const failShare = fails / picks;
+      // How long a booking takes right now, start to answer: the line plus the slow work itself
+      // (Level 7's 3.2 s of PDF and SMS, Level 8's 2.4 s disk reads). Everyone else lives through
+      // the same time Bukesh would, and by Little's Law arrivals × time are mid-booking at once.
+      const takesS = fails < picks ? okMs / (picks - fails) / 1000 : totals.wait;
+      const inService = L.rps * (1 - failShare) * Math.max(0, Math.min(takesS, TIMEOUT_S) - totals.wait);
       const hardFail = failShare === 1;
       const want = L.rps <= 1 ? 0 : Math.min(36, Math.ceil(L.rps / 15));
       const av = avatarsRef.current;
@@ -246,8 +255,8 @@ export const CanvasWorkbench: React.FC = () => {
             a.until = next.t + 3;
           } else {
             a.s = 'waiting';
-            a.pending = totals.wait >= TIMEOUT_S - 0.05 ? 'gaveup' : 'booked';
-            a.until = next.t + Math.max(0.6, Math.min(totals.wait, TIMEOUT_S));
+            a.pending = takesS >= TIMEOUT_S - 0.05 ? 'gaveup' : 'booked';
+            a.until = next.t + Math.max(0.6, Math.min(takesS, TIMEOUT_S));
           }
         } else if (a.s === 'waiting') {
           a.s = a.pending ?? 'booked';
@@ -260,9 +269,11 @@ export const CanvasWorkbench: React.FC = () => {
       setCrowd({
         avatars: av.map((a) => a.s),
         arriving: totals.arriving,
-        waiting: totals.waiting,
+        waiting: hardFail ? 0 : totals.waiting + inService,
         booked: hardFail ? 0 : totals.booked * (1 - failShare),
-        gaveUp: hardFail ? L.rps : Math.min(L.rps, totals.gaveUp + L.rps * failShare)
+        // gave up = timed out in line; failed = got an error (no connection, session lost, refused)
+        gaveUp: hardFail ? 0 : Math.min(L.rps, totals.gaveUp * (1 - failShare)),
+        failed: hardFail ? L.rps : L.rps * failShare
       });
     }, TICK_S * 1000);
     return () => clearInterval(t);
@@ -445,6 +456,7 @@ export const CanvasWorkbench: React.FC = () => {
   const packets: WirePacket[] = [];
   let activity: { nodeId: string; text: string } | null = null;
   let activeWireId: string | null = null;
+  let inLine = false; // Bukesh is waiting in a line right now: real time passes, so the clock runs
   if (run && activeIdx >= 0) {
     const hop = run.hops[activeIdx];
     const elapsed = now - run.segStart;
@@ -472,12 +484,19 @@ export const CanvasWorkbench: React.FC = () => {
       let text = hop.work;
       if (hop.queue) {
         const waitS = Math.min(hop.queue.ahead / hop.queue.rate, TIMEOUT_S);
+        if (heldS < waitS) inLine = !run.waiting;
         if (heldS < waitS) text = `${PERSONA_NAME} is #${inr(Math.max(1, Math.ceil(hop.queue.ahead - hop.queue.rate * heldS)))} in line · ${heldS.toFixed(1)} s`;
         else text = hop.queue.timesOut ? `gave up after ${TIMEOUT_S} s in line` : hop.work ?? 'reading the request';
       }
       if (text) activity = { nodeId: dest, text };
     }
   }
+
+  // Simulated time runs ×TIME_SCALE when nothing is being shown, and while Bukesh waits in line
+  // (the "#2,003 in line · 2.0 s" count runs at the same rate). The hops between are slow motion of
+  // a few milliseconds, so the clock and the crowd hold still: a 9 ms booking moves the clock 9 ms.
+  const simScale = !run || inLine ? TIME_SCALE : 0;
+  live.current = { nodes, wires, rps, mech, rr, warmCaches, simScale };
 
   // the mascot: narrates the node holding the request, then explains the answer on the laptop
   const browserId = nodes.find((n) => n.type === 'browser')?.id;
@@ -969,7 +988,13 @@ export const CanvasWorkbench: React.FC = () => {
               <div className="dock-group" title="Simulated time">
                 <Clock size={16} />
                 <span className="dock-value">{clockText(flow.t)}</span>
-                <span className="dock-dim">×{TIME_SCALE}</span>
+                {simScale ? (
+                  <span className="dock-dim">×{TIME_SCALE}</span>
+                ) : (
+                  <span className="dock-dim" title="Slow motion: time holds still while the request is shown">
+                    <Pause size={14} />
+                  </span>
+                )}
                 <span className="dock-dot" aria-hidden />
                 <span className="dock-dim">{inr(dotScale)} req/s</span>
               </div>
