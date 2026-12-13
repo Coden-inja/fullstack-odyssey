@@ -25,6 +25,14 @@ interface NodeRendererProps {
   onOpenCode: (nodeId: string) => void;
 }
 
+// Cards carry the real product name, so players learn names they will meet (and can search);
+// the role follows in small text when the name alone doesn't say what the box does.
+const ROLES: Record<string, string> = { database: 'database', pool: 'pool' };
+const roleOf = (type: string, title: string) => {
+  const role = ROLES[type];
+  return role && !title.toLowerCase().includes(role.split(' ')[0]) && !title.startsWith('Shard') ? role : null;
+};
+
 const ICONS: Record<string, React.ReactNode> = {
   balancer: <Shield size={16} />,
   server: <Server size={16} />,
@@ -161,11 +169,6 @@ export const NodeRenderer: React.FC<NodeRendererProps> = ({
         }
       }}
     >
-      {activity && (
-        <div className="nc-activity">
-          <Cog size={16} className="spin" /> {activity}
-        </div>
-      )}
 
       {node.ports.inputs.map((p) => (
         <div
@@ -188,7 +191,10 @@ export const NodeRenderer: React.FC<NodeRendererProps> = ({
 
       <div className="nc-head">
         <span className="nc-icon">{ICONS[type]}</span>
-        <span className="nc-title">{node.title}</span>
+        <span className="nc-title">
+          {node.title}
+          {roleOf(type, node.title) && <span className="nc-role"> {roleOf(type, node.title)}</span>}
+        </span>
         <button
           className="nc-code-btn"
           title="Code"

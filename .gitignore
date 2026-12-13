@@ -3,3 +3,6 @@ dist/
 *.local
 .DS_Store
 *.log
+
+# reference images by other people: for viewing only, never commit
+docs/mascot/inspiration/

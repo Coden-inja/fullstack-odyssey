@@ -7,20 +7,27 @@ interface RequestTraceProps {
   activeIndex: number; // -1 when the run has finished
   running: boolean;
   outcome?: string;
+  summary?: string; // why it turned out that way, in words
   waiting?: boolean; // step mode: paused after the current hop
   onNext?: () => void;
 }
 
 // The same hops the packets animate, as numbered sentences, revealed one by one
 // so the order (request in, query, answer, response out) is never ambiguous.
-export const RequestTrace: React.FC<RequestTraceProps> = ({ hops, activeIndex, running, outcome, waiting, onNext }) => {
+export const RequestTrace: React.FC<RequestTraceProps> = ({ hops, activeIndex, running, outcome, summary, waiting, onNext }) => {
   const [open, setOpen] = useState(true);
   const listRef = useRef<HTMLOListElement>(null);
   const shown = running ? hops.slice(0, activeIndex + 1) : hops;
 
   useEffect(() => {
-    listRef.current?.lastElementChild?.scrollIntoView({ block: 'nearest' });
-  }, [shown.length]);
+    // while running follow the newest step; once done, show the outcome from its first line
+    // scroll the list only: scrollIntoView would also scroll the canvas behind it
+    const list = listRef.current;
+    const last = list?.lastElementChild as HTMLElement | null;
+    if (list && last) list.scrollTop = running ? list.scrollHeight : last.offsetTop - list.offsetTop;
+    // scrolled lists fade their top edge, so a step cut in half reads as "more above", not as a broken line
+    if (list) list.classList.toggle('is-scrolled', list.scrollTop > 0);
+  }, [shown.length, running]);
 
   if (!hops.length && !outcome) return null;
 
@@ -32,7 +39,11 @@ export const RequestTrace: React.FC<RequestTraceProps> = ({ hops, activeIndex, r
         <ChevronDown size={16} className="trace-chevron" />
       </button>
       {open && (
-        <ol className="trace-list" ref={listRef}>
+        <ol
+          className="trace-list"
+          ref={listRef}
+          onScroll={(e) => e.currentTarget.classList.toggle('is-scrolled', e.currentTarget.scrollTop > 0)}
+        >
           {shown.map((h, i) => {
             const isNow = running && i === activeIndex;
             return (
@@ -42,7 +53,12 @@ export const RequestTrace: React.FC<RequestTraceProps> = ({ hops, activeIndex, r
               </li>
             );
           })}
-          {!running && outcome && <li className="trace-outcome">{outcome}</li>}
+          {!running && outcome && (
+            <li className="trace-outcome">
+              {outcome}
+              {summary && <p className="trace-summary">{summary}</p>}
+            </li>
+          )}
         </ol>
       )}
       {waiting && onNext && (

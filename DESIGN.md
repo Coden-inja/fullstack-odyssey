@@ -89,12 +89,16 @@ Sizes: body 15 and 13; h1 24; h2 18; h3 15/600.
 - Dark mode and its toggle removed (rule 17: light only).
 - Zoom in / zoom out buttons removed: the wheel already zooms (one way to do each thing). Fit stays.
 - Completion: the in-canvas burst and ribbon are gone. The sidebar shows "Level cleared." and a Continue button, the stepper marks the level with a check, and "Next level" moves on. 1.2 s after the 200 OK lands, a level-cleared card opens over the canvas only (the sidebar stays readable). It holds only what the sidebar does not: the mascot cheering, your first failed try next to the winning result (status and time), and the next level's title. Stay here or Next level; Escape and clicking outside close it.
-- The mascot (`Mascot.tsx`) is the one decorative exception to rule 15: it hops twice when it cheers. It also sits in the hint card. It makes no sound.
+- The mascot is a sandwich seen from above (bread, lettuce, filling: the layers of a stack). It is for the whole site, not one game. Five still poses cut from one AI-generated sheet: peek, explain, confused, congrats, hint (`src/canvas/assets/mascot/`, drawn by `Mascot.tsx`). No sound, and no idle animation.
+- While a request runs, the mascot peeks over the top edge of whichever card is working, hands on the edge, and says one short line above it (`MascotGuide.tsx`). It replaces the old activity bubbles on cards. When the work moves on, it ducks behind that card (a small lift, then down, 0.2 s) and pops up behind the next one (rises, overshoots about 14% of its height, settles, 0.34 s). The card's top edge clips it, so it really comes from behind the card. With reduced motion it simply appears. Its size follows the canvas zoom. The bubble takes whichever spot around it covers the fewest cards and panels.
+- This pop-up is the one decorative motion we keep (an exception to rule 16), because it also shows where the request is.
+- After a request, a result card at bottom-left holds the mascot (congrats or confused, 96px), the status and time, and one plain sentence on what happened. Explanations live there and in the mascot's lines, never on Raj's screen.
 - Cards on the canvas no longer drag. Each level places its nodes, and the lesson is the wiring, so moving cards had no purpose and could tangle the wires. The view still pans and zooms: on a small screen the graph is shrunk and you may need to read a card up close. Fit puts it back.
 - First visit: a five-step tour, with the mascot pointing at one thing at a time (Raj’s computer, Book, the cable jack, goals, Hint and Solve). Skip ends it; it never shows again (`odyssey_toured` in localStorage).
-- Berth buttons show the number only; the berth type is in the tooltip and on the Book button.
+- The seat map is the inside of a train coach from above: per bay, two facing benches of lower, middle and upper berths from the window to the aisle, and the two side berths across the aisle. Each seat shows its number and type letter (L, M, U, SL, SU), so the player sees window, aisle or middle before booking. It is taller than wide, which fits many berths in little width.
 - Level stories are split into one paragraph per beat (scene, why it breaks, fix, catch) with blank lines in `storyNarrative`; domain notation is wrapped in backticks and rendered in mono; the sentence that tells the player what to do moved to `tryThis`, shown beside the goals; naming a node in the story outlines it on the canvas. The words themselves are unchanged.
-- The browser's traffic-light dots and the monitor stand are gone. The dark bezel stays, so Raj's computer still reads as a computer.
+- Raj's computer is a desktop monitor, about 16:10 (460px wide), with a stand. Inside, a real browser: one bar with back, forward, reload (a spinner while loading), the address and window buttons. The page is only what the booking site would show: the coach map, the train, the berth and fare, Book now, and under it the site's own short message ("Booking confirmed…", "No internet…"). No DevTools, no explanations. The message slot is always reserved, so the screen never changes size.
+- Cards use the real product name (PostgreSQL, PgBouncer, Redis), with the role in small text when the name doesn't say it ("PostgreSQL database", "PgBouncer pool"). A learner who meets a real name can look it up, and will recognise it at work; a generic "Database" teaches the role but not the name. Tried and reverted.
 
 ## Audit before the redesign (2026-12-13)
 
@@ -116,3 +120,7 @@ Measured on the running app before the redesign: default view, level in progress
 - **The old level-complete popup** (goals, new words, a fact). It repeated the sidebar. Replaced by the level-cleared card below.
 - **Add buttons in the dock** (Add server, cache, queue and so on). No level needed them: each level already places its nodes. Removed.
 - **Trace at bottom-left.** It always sat over Raj's computer. Moved to the right.
+- **A laptop with DevTools.** It was taller than wide, nothing like a real laptop, and the split with a DevTools panel was cramped. Became the monitor above, without DevTools.
+- **Explanations on Raj's screen, or in a card over it.** The screen is the site; explanations moved to the mascot and the result card.
+- **The robot mascot** (a blue server box with a face). It looked robotic and tied the mascot to servers. **Hand-drawn SVG sandwiches** also looked wrong; the poses are AI-generated images instead.
+- **A hopping mascot.** Replaced by still poses plus the peek motion.

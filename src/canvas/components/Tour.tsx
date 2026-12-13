@@ -59,7 +59,7 @@ export const Tour: React.FC<TourProps> = ({ steps, onDone }) => {
     <div className="tour" role="dialog" aria-modal="true" aria-label="Quick tour">
       {box && <div className="tour-ring" style={{ left: box.left - 4, top: box.top - 4, width: box.width + 8, height: box.height + 8 }} />}
       <div className="tour-card" style={{ left, top, width: CARD_W }}>
-        <Mascot size={40} />
+        <Mascot pose="explain" size={56} />
         <div className="tour-body">
           <p className="tour-text">{step.text}</p>
           <div className="tour-actions">

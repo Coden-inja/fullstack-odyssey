@@ -55,6 +55,6 @@ Rules from DESIGN.md still apply: its motion has to show what is happening in th
 
 Decided: no sound. It gives hints and celebrates. It is there so the site feels personal, the way a language-learning app's mascot makes daily practice feel friendly, but it is our own character, not a copy of anyone's.
 
-Now: a placeholder in `src/canvas/components/Mascot.tsx`, a small blue server box with a face (SVG, token colours, moods `idle` and `cheer`). It appears in the hint card and on the level-cleared card. Redraw that one file to change the character everywhere.
+Character: a sandwich seen from above, slightly realistic but minimal. Its layers stand for a stack, which fits every game on the site, not just one. It has five still poses (peek, explain, confused, congrats, hint), cut from one AI-generated sheet into `src/canvas/assets/mascot/`. `Mascot.tsx` draws them everywhere: the hint card, the result card, the level-cleared card, the tour, and the peek that follows a request from card to card (see DESIGN.md).
 
-Still open: the final character design and name, and the acting-out moments (cutting the database, the scaling spell).
+Still open: its name, the site's new name (decided after the mascot), and the acting-out moments (cutting the database, the scaling spell). Those may use short animations made from a generated video and turned into a sprite sheet, only where needed.

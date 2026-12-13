@@ -33,6 +33,8 @@ import { RequestTrace } from './components/RequestTrace';
 import { ConceptText, StoryText } from './components/ConceptText';
 import { LevelCleared, RunSummary } from './components/LevelCleared';
 import { Tour, TourStep } from './components/Tour';
+import { GuideLine, MascotGuide } from './components/MascotGuide';
+import { Mascot } from './components/Mascot';
 
 const TOUR: TourStep[] = [
   { target: '.bm-bezel', text: 'This is Raj’s computer. He’s trying to book a Tatkal train ticket at 10 AM, along with lakhs of other people.' },
@@ -145,6 +147,7 @@ export const CanvasWorkbench: React.FC = () => {
   const [flow, setFlow] = useState<FlowState>(emptyFlow);
   const [crowd, setCrowd] = useState<CrowdView>({ avatars: [], arriving: 0, waiting: 0, booked: 0, gaveUp: 0 });
   const [fitNonce, setFitNonce] = useState(0);
+  const [guideOpen, setGuideOpen] = useState(false); // the mascot explains the last response on the laptop
   const [touring, setTouring] = useState(() => !store.get('odyssey_toured', false));
   const endTour = useCallback(() => {
     store.set('odyssey_toured', true);
@@ -183,6 +186,7 @@ export const CanvasWorkbench: React.FC = () => {
     setToast(null);
     setOpenConcept(null);
     setRefNode(null);
+    setGuideOpen(false);
     wasComplete.current = false;
     prevGoals.current = [];
     flowRef.current = emptyFlow();
@@ -287,7 +291,8 @@ export const CanvasWorkbench: React.FC = () => {
     const plane = planeRef.current;
     if (!vp || !plane || !fitNonce) return;
     const vr = vp.getBoundingClientRect();
-    const boxes = [...plane.querySelectorAll<HTMLElement>('.canvas-node-wrapper')].map((el) => el.getBoundingClientRect());
+    // the monitor stand hangs below its card, so measure it too
+    const boxes = [...plane.querySelectorAll<HTMLElement>('.canvas-node-wrapper, .bm-stand')].map((el) => el.getBoundingClientRect());
     if (!boxes.length) return;
     const toCanvas = (x: number, y: number) => ({ x: (x - vr.left - pan.x) / zoom, y: (y - vr.top - pan.y) / zoom });
     const tl = boxes.map((b) => toCanvas(b.left, b.top));
@@ -369,6 +374,7 @@ export const CanvasWorkbench: React.FC = () => {
     const res = r.result;
     setRun(null);
     setLastRun(r);
+    setGuideOpen(true);
     setOutcomes((o) => [...o, { action: r.action, status: res.status, latencyMs: res.latencyMs, servedBy: res.servedBy, rps: r.rps }]);
     const bookedOk = r.action === 'buy' && res.status === 200;
     setClient((c) => ({
@@ -472,6 +478,13 @@ export const CanvasWorkbench: React.FC = () => {
       if (text) activity = { nodeId: dest, text };
     }
   }
+
+  // the mascot: narrates the node holding the request, then explains the answer on the laptop
+  const browserId = nodes.find((n) => n.type === 'browser')?.id;
+  const sentence = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+  const guideLine: GuideLine | null = run && activity ? { nodeId: activity.nodeId, pose: 'peek', text: sentence(activity.text) } : null;
+  // after a request: its own card, so it is never mistaken for part of the system
+  const resultCard = !run && lastRun && guideOpen && !hintMode && !touring && !cleared ? lastRun.result : null;
 
   // ── goals ───────────────────────────────────────────────────────────────
   const typeOf = (id: string) => nodes.find((n) => n.id === id)?.type;
@@ -705,7 +718,7 @@ export const CanvasWorkbench: React.FC = () => {
   const sliderMax = Math.max(600, Math.ceil((level.simulatedTrafficRps * 1.5) / 100) * 100);
   const traceRun = run ?? lastRun;
   const dotScale = niceScale(Math.max(0, ...Object.values(flow.link)) / 8);
-  const outcomeLine = !run && lastRun ? `→ ${PERSONA.name} sees: ${lastRun.result.status === 0 ? 'no connection' : `${lastRun.result.status} ${lastRun.result.statusText}`}` : undefined;
+  const outcomeLine = !run && lastRun ? `→ ${PERSONA.name} sees: ${lastRun.result.status === 0 ? 'no connection' : `${lastRun.result.status} ${lastRun.result.statusText} · ${lastRun.result.latencyMs >= 1000 ? `${(lastRun.result.latencyMs / 1000).toFixed(1)} s` : `${lastRun.result.latencyMs} ms`}`}` : undefined;
   const allSoFar = conceptsUpTo(level.levelNumber);
   const fact = level.facts[0];
 
@@ -907,6 +920,7 @@ export const CanvasWorkbench: React.FC = () => {
               <div
                 key={node.id}
                 className="canvas-node-wrapper"
+                data-node-wrap={node.id}
                 style={{ left: node.position.x, top: node.position.y }}
                 onMouseDown={(e) => e.stopPropagation()}
               >
@@ -918,7 +932,6 @@ export const CanvasWorkbench: React.FC = () => {
                     client={client}
                     crowd={level.trafficControl ? crowd : undefined}
                     now={now}
-                    busyLabel={speed === 'step' && hintMode !== 'autosolve' && run ? `Step ${activeIdx + 1} of ${run.hops.length}` : undefined}
                     isPendingWireActive={!!pendingWire}
                     highlighted={refNode === node.id}
                     onAction={startRequest}
@@ -1036,6 +1049,23 @@ export const CanvasWorkbench: React.FC = () => {
           )}
 
           <NodeInspector node={codeNode} source={codeSource} onClose={() => setCodeNodeId(null)} />
+          <MascotGuide line={guideLine} canvas={canvasRef.current} zoom={zoom} />
+          {resultCard && (
+            <div className="hint-card is-result" onMouseDown={(e) => e.stopPropagation()} role="status">
+              <Mascot pose={resultCard.status === 200 ? 'congrats' : 'confused'} size={96} />
+              <div className="hint-card-body">
+                <div className={`hint-card-head tone-${resultCard.status === 200 ? 'ok' : resultCard.status >= 400 && resultCard.status < 500 ? 'warn' : 'err'}`}>
+                  <span>
+                    {resultCard.status === 0 ? 'No connection' : `${resultCard.status} ${resultCard.statusText} · ${resultCard.latencyMs >= 1000 ? `${(resultCard.latencyMs / 1000).toFixed(1)} s` : `${resultCard.latencyMs} ms`}`}
+                  </span>
+                  <button className="icon-btn icon-btn-sm" onClick={() => setGuideOpen(false)} title="Close">
+                    <X size={16} />
+                  </button>
+                </div>
+                <p className="hint-card-text">{resultCard.detail}</p>
+              </div>
+            </div>
+          )}
           {touring && <Tour steps={TOUR} onDone={endTour} />}
 
           {cleared > 0 && isComplete && (

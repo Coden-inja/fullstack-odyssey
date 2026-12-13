@@ -85,7 +85,7 @@ export const GuidedHandHint: React.FC<GuidedHandHintProps> = ({
       )}
 
       <div className="hint-card" onMouseDown={(e) => e.stopPropagation()}>
-        <Mascot mood={finished ? "cheer" : "idle"} size={40} />
+        <Mascot pose={finished ? "congrats" : "hint"} size={48} />
         <div className="hint-card-body">
           <div className="hint-card-head">
             {mode === "autosolve" ? (

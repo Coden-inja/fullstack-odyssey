@@ -121,7 +121,7 @@ export function simulateRequest(input: SimInput): SimResult {
     reverse: false,
     kind: 'http_req',
     label: httpLabel,
-    trace: `${who}’s browser → ${entry.title}: ${httpLabel}${isRead ? '' : ` (berth ${berth})`}`,
+    trace: `${who}’s browser → ${entry.title}: ${httpLabel}${isRead ? '' : ` (berth ${berth})`}${mechanics.sessions ? `, cookie sid=${SID}` : ''}`,
     work: entry.type === 'balancer' ? 'choosing a server' : 'reading the request',
     holdMs: 300
   });

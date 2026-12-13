@@ -624,6 +624,11 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.nc-role {
+  font-size: var(--fs-small);
+  font-weight: 400;
+  color: var(--text-dim);
+}
 .nc-code-btn,
 .bm-code-btn {
   display: grid;
@@ -744,35 +749,104 @@
   transform: translateX(-50%);
 }
 
-/* ── the player's computer ───────────────────────────────────────────────── */
+/* ── the player's computer: a laptop running a browser, DevTools docked below ── */
 .bm {
-  width: 360px;
+  width: 460px; /* with the browser inside, the bezel comes out about 16:10, like a real monitor */
 }
 .bm-bezel {
   position: relative;
-  padding: var(--s1);
-  border-radius: var(--r-lg);
+  padding: var(--s2);
+  border-radius: var(--r-md);
   background: var(--text);
 }
-.bm-chrome {
+.bm-stand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.bm-neck {
+  width: 48px;
+  height: 24px;
+  background: color-mix(in srgb, var(--text) 75%, var(--surface));
+}
+.bm-foot {
+  width: 160px;
+  height: 8px;
+  border-radius: var(--r-sm) var(--r-sm) 0 0;
+  background: color-mix(in srgb, var(--text) 65%, var(--surface));
+}
+.bm-body {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--s4);
+}
+.bm-main,
+.bm-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+.bm-side {
+  justify-content: space-between;
+  min-width: 0;
+}
+.bm-pick {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--s2);
+  font-size: var(--fs-small);
+  line-height: 1.5;
+  color: var(--text-dim);
+}
+.bm-pick strong {
+  font-size: var(--fs-body);
+  color: var(--text);
+}
+.bm-window {
+  overflow: hidden;
+  border-radius: var(--r-sm);
+  background: var(--surface);
+}
+.bm-winctl {
+  display: flex;
+  align-self: stretch;
+  align-items: center;
+  gap: var(--s4);
+  margin-left: auto;
+  padding: 0 var(--s3);
+  color: var(--text-dim);
+}
+.bm-winctl svg {
+  width: 12px;
+  height: 12px;
+}
+.bm-toolbar {
   display: flex;
   align-items: center;
-  gap: var(--s1);
-  padding: var(--s1);
-  border-radius: var(--r-md) var(--r-md) 0 0;
+  gap: var(--s2);
+  padding: var(--s1) 0 var(--s1) var(--s2);
   background: var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+.bm-nav {
+  display: flex;
+  gap: var(--s2);
+  color: var(--text-dim);
 }
 .bm-url {
   flex: 1;
   display: flex;
   align-items: center;
   gap: var(--s2);
-  height: 28px;
-  padding: 0 var(--s2);
-  border-radius: var(--r-sm);
+  min-width: 0;
+  height: 24px;
+  padding: 0 var(--s3);
+  border-radius: 12px; /* the browser's own address field, not our UI */
   background: var(--surface);
   font-size: var(--fs-small);
   color: var(--text);
+  white-space: nowrap;
 }
 .bm-url svg {
   color: var(--text-dim);
@@ -790,79 +864,117 @@
   background: var(--surface);
   cursor: default;
 }
-.bm-header {
+.bm-site-nav {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
-  gap: var(--s3);
+  align-items: center;
+  margin: calc(-1 * var(--s3)) calc(-1 * var(--s3)) 0;
+  padding: var(--s1) var(--s3);
+  background: var(--accent);
+  color: var(--surface);
+  font-size: var(--fs-small);
 }
 .bm-brand {
   display: flex;
   align-items: center;
   gap: var(--s2);
-  font-size: var(--fs-body);
+  font-weight: 700;
+}
+.bm-user {
   font-weight: 600;
-  letter-spacing: -0.01em;
+}
+.bm-train {
+  min-width: 0;
+}
+.bm-train-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+  min-height: 24px;
+}
+.bm-train-name {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .bm-sub {
   font-size: var(--fs-small);
   line-height: 1.5;
   color: var(--text-dim);
 }
-.bm-user {
+.bm-avl {
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
+  align-items: center;
   gap: var(--s1);
   font-size: var(--fs-small);
-  font-weight: 600;
-}
-.bm-cookie {
-  padding: 0 var(--s1);
-  border-radius: var(--r-sm);
-  background: var(--bg);
-  font: 400 var(--fs-small) / 1.5 var(--mono);
-  color: var(--text-dim);
   white-space: nowrap;
 }
-.bm-free {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: var(--s2);
-  border-radius: var(--r-sm);
-  background: var(--bg);
-  font-size: var(--fs-small);
-}
 .bm-refresh {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s2);
-  height: 28px;
-  padding: 0 var(--s2);
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
   border: 1px solid var(--edge);
   border-radius: var(--r-sm);
   background: var(--surface);
-  font-size: var(--fs-small);
-  font-weight: 600;
   cursor: pointer;
   transition: background 0.12s;
 }
 .bm-refresh:hover:not(:disabled) {
   background: var(--bg);
 }
-.bm-seats {
+/* the coach from above: walls left and right with a window per bay, bays split by a partition */
+.bm-coach {
+  display: flex;
+  flex-direction: column;
+  padding: var(--s1) var(--s2);
+  border: 2px solid var(--edge);
+  border-radius: var(--r-md);
+}
+.bm-bay {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--s1);
+  padding: var(--s1) 0;
 }
-.bm-seat-row {
+.bm-bay + .bm-bay {
+  border-top: 1px solid var(--line);
+}
+.bm-bay::before,
+.bm-bay::after {
+  content: "";
+  position: absolute;
+  top: var(--s3);
+  bottom: var(--s3);
+  width: 3px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--accent) 45%, var(--surface)); /* the windows */
+}
+.bm-bay::before {
+  left: calc(-1 * var(--s2) - 3px);
+}
+.bm-bay::after {
+  right: calc(-1 * var(--s2) - 3px);
+}
+.bm-bay-row {
   display: flex;
   gap: var(--s1);
 }
+.bm-aisle {
+  width: var(--s4);
+}
 .bm-seat {
-  flex: 1;
-  height: 32px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  line-height: 1.1;
   border: 1px solid var(--edge);
   border-radius: var(--r-sm);
   background: var(--surface);
@@ -870,6 +982,11 @@
   font-weight: 600;
   cursor: pointer;
   transition: background 0.12s;
+}
+.bm-seat span {
+  font-size: 10px;
+  font-weight: 400;
+  opacity: 0.75;
 }
 .bm-seat:hover:not(:disabled) {
   background: var(--bg);
@@ -898,7 +1015,7 @@
   align-items: center;
   justify-content: center;
   gap: var(--s2);
-  height: 40px;
+  height: 32px;
   border: 0;
   border-radius: var(--r-sm);
   background: var(--text);
@@ -919,128 +1036,66 @@
   opacity: 1;
   background: var(--bg);
   color: var(--text);
-  font-size: var(--fs-small);
 }
-.bm-result.is-stale {
-  opacity: 0.45; /* last response stays in place while the next one runs, so nothing jumps */
-}
-.bm-result {
-  padding: var(--s3);
-  border: 1px solid var(--line);
+.bm-msg {
+  padding: var(--s1) var(--s2);
   border-radius: var(--r-sm);
-}
-.bm-result-head {
-  display: flex;
-  align-items: baseline;
-  gap: var(--s2);
   font-size: var(--fs-small);
-}
-.bm-status {
-  font-family: var(--mono);
   font-weight: 600;
-  white-space: nowrap;
+  line-height: 1.5;
+  min-height: calc(3em + 2 * var(--s1)); /* two lines, reserved even when empty */
 }
-.bm-result.tone-ok,
-.bm-result.tone-warn,
-.bm-result.tone-err {
-  color: var(--text);
+.bm-msg.is-empty {
+  visibility: hidden;
 }
-.bm-result.tone-ok .bm-status {
+.bm-msg.tone-ok {
+  background: color-mix(in srgb, var(--success) 10%, var(--surface));
   color: var(--success);
 }
-.bm-result.tone-warn .bm-status {
+.bm-msg.tone-warn {
+  background: color-mix(in srgb, var(--warning) 10%, var(--surface));
   color: var(--warning);
 }
-.bm-result.tone-err .bm-status {
+.bm-msg.tone-err {
+  background: color-mix(in srgb, var(--danger) 10%, var(--surface));
   color: var(--danger);
 }
-.bm-result-title {
-  flex: 1;
-  font-weight: 600;
-}
-.bm-result-ms {
-  color: var(--text-dim);
-}
-.bm-result-detail {
-  margin-top: var(--s1);
-  font-size: var(--fs-small);
-  line-height: 1.5;
-  user-select: text;
+.bm-msg.is-stale {
+  opacity: 0.45; /* the last message stays in place while the next request runs, so nothing jumps */
 }
 .bm-email {
   position: absolute;
   top: var(--s2);
-  left: 50%;
+  right: var(--s2);
   z-index: 3;
   display: flex;
   align-items: center;
   gap: var(--s2);
+  max-width: calc(100% - 2 * var(--s2));
   padding: var(--s2) var(--s3);
   border-radius: var(--r-sm);
-  background: var(--text);
-  color: var(--surface);
+  background: var(--surface);
+  box-shadow: var(--float);
   font-size: var(--fs-small);
-  font-weight: 600;
-  white-space: nowrap;
   pointer-events: none;
   animation: sms-in 4s ease forwards; /* an SMS arriving is part of the story */
 }
 @keyframes sms-in {
   0% {
     opacity: 0;
-    transform: translate(-50%, -8px);
+    transform: translateY(-8px);
   }
   8%,
   80% {
     opacity: 1;
-    transform: translate(-50%, 0);
+    transform: translateY(0);
   }
   100% {
     opacity: 0;
-    transform: translate(-50%, 0);
+    transform: translateY(0);
   }
 }
-.bm-network {
-  min-height: calc(2 * var(--s2) + 4 * 1.5 * var(--fs-small)); /* header + 3 rows, reserved from the start */
-  padding: var(--s2) var(--s3);
-  border-top: 1px solid var(--line);
-  border-radius: 0 0 var(--r-md) var(--r-md);
-  background: var(--bg);
-  font-size: var(--fs-small);
-  line-height: 1.5;
-  cursor: default;
-}
-.bm-net-head,
-.bm-net-row {
-  display: grid;
-  grid-template-columns: 1fr 56px 64px;
-  gap: var(--s2);
-}
-.bm-net-head {
-  color: var(--text-dim);
-}
-.bm-net-row {
-  font-family: var(--mono);
-}
-.bm-net-head span:not(:first-child),
-.bm-net-status,
-.bm-net-ms {
-  text-align: right;
-}
-.bm-net-empty,
-.bm-net-ms,
-.bm-net-status.tone-pending {
-  color: var(--text-dim);
-}
-.bm-net-req {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.bm-net-req b,
-.bm-net-status {
-  font-weight: 600;
-}
+/* DevTools: its own panel under the page, the way a docked inspector looks */
 .bm-jack {
   position: absolute;
   top: var(--s7); /* fixed, not 50%: the screen changes height while a request runs */
@@ -1228,6 +1283,10 @@
 .trace.is-closed .trace-chevron {
   transform: rotate(180deg);
 }
+.trace-list.is-scrolled {
+  /* a step scrolled half out of view fades out instead of showing as a cut fragment */
+  mask-image: linear-gradient(to bottom, transparent 14px, #000 32px);
+}
 .trace-list {
   display: flex;
   flex-direction: column;
@@ -1270,6 +1329,11 @@
   padding-top: var(--s1);
   font-size: var(--fs-small);
   font-weight: 600;
+}
+.trace-summary {
+  margin-top: var(--s1);
+  font-weight: 400;
+  line-height: 1.5;
 }
 .trace-next {
   display: flex;
@@ -1372,6 +1436,31 @@
   flex: 1;
   min-width: 0;
 }
+/* stays inside the bottom strip fit keeps free (TRACE_RESERVE 160 − 16 margin) */
+.hint-card {
+  max-height: 144px;
+}
+.hint-card-body {
+  align-self: stretch;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+.hint-card.is-result {
+  width: min(400px, calc(50% - var(--s5)));
+}
+.hint-card.is-result .hint-card-head.tone-ok {
+  color: var(--success);
+}
+.hint-card.is-result .hint-card-head.tone-warn {
+  color: var(--warning);
+}
+.hint-card.is-result .hint-card-head.tone-err {
+  color: var(--danger);
+}
+.hint-card.is-result .hint-card-text {
+  margin-bottom: 0;
+  font-size: var(--fs-small);
+}
 .hint-card-head {
   display: flex;
   align-items: center;
@@ -1466,13 +1555,6 @@
 }
 
 /* ── level complete: a calm recap, no fanfare ────────────────────────────── */
-.modal {
-  width: min(480px, calc(100vw - var(--s6)));
-  padding: var(--s5);
-  border-radius: var(--r-lg);
-  background: var(--surface);
-  box-shadow: var(--float);
-}
 
 /* level cleared: a card over the canvas only, so the sidebar stays readable */
 .cleared-scrim {
@@ -1563,40 +1645,6 @@
 .mascot {
   flex: none;
 }
-.mascot-body {
-  fill: var(--accent);
-}
-.mascot-arm {
-  fill: none;
-  stroke: var(--accent);
-  stroke-width: 4;
-  stroke-linecap: round;
-}
-.mascot-slot {
-  stroke: var(--surface);
-  stroke-width: 2;
-  stroke-linecap: round;
-  opacity: 0.5;
-}
-.mascot-led {
-  fill: var(--surface);
-}
-.mascot-eye {
-  fill: var(--surface);
-}
-.mascot-mouth {
-  fill: none;
-  stroke: var(--surface);
-  stroke-width: 2.5;
-  stroke-linecap: round;
-}
-.mascot.is-cheer {
-  animation: mascot-hop 0.6s ease-out 2;
-}
-@keyframes mascot-hop {
-  0%, 100% { transform: translateY(0); }
-  40% { transform: translateY(-8px); }
-}
 
 /* first-visit tour: a ring around one thing, the mascot beside it */
 .tour {
@@ -1640,6 +1688,96 @@
   font-size: var(--fs-small);
   color: var(--text-dim);
   font-variant-numeric: tabular-nums;
+}
+
+/* the mascot popping up on the card that is working, its words in a bubble above it */
+.guide {
+  position: absolute;
+  z-index: 25;
+  pointer-events: none;
+}
+/* popping up: it rises from behind the top edge of the card (the box clips it), and ducks back down */
+.guide.is-peek {
+  clip-path: inset(-60% -20% 0 -20%); /* clip only at the card edge, so the overshoot is not cut off */
+}
+.guide.is-peek .mascot {
+  animation: peek-up 0.34s ease-out both;
+}
+.guide.is-peek.is-out .mascot {
+  animation: peek-down 0.2s ease-in both;
+}
+/* Rises from behind the card edge, overshoots, settles. */
+@keyframes peek-up {
+  0% {
+    transform: translateY(100%);
+  }
+  55% {
+    transform: translateY(-14%);
+  }
+  78% {
+    transform: translateY(4%);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+/* A small lift first, then down behind the edge. */
+@keyframes peek-down {
+  0% {
+    transform: translateY(0);
+  }
+  30% {
+    transform: translateY(-8%);
+  }
+  100% {
+    transform: translateY(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .guide.is-peek .mascot,
+  .guide.is-peek.is-out .mascot {
+    animation: none;
+  }
+}
+.guide-bubble {
+  animation: bubble-in 0.16s 0.12s ease-out both;
+}
+.guide-bubble.is-out {
+  animation: bubble-out 0.12s ease-in both;
+}
+@keyframes bubble-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+@keyframes bubble-out {
+  to {
+    opacity: 0;
+  }
+}
+.guide .mascot {
+  display: block;
+  filter: drop-shadow(0 1px 1px color-mix(in srgb, var(--text) 20%, transparent));
+}
+.guide-bubble {
+  position: absolute;
+  z-index: 26;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s2);
+  width: max-content;
+  max-width: 280px;
+  padding: var(--s2) var(--s3);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: var(--float);
+  font-size: var(--fs-small);
+  line-height: 1.5;
+  cursor: default;
+}
+.guide-bubble .icon-btn {
+  margin: calc(-1 * var(--s1)) calc(-1 * var(--s2)) calc(-1 * var(--s1)) 0;
 }
 
 @media (max-width: 1280px) {

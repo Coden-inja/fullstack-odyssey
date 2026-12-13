@@ -34,7 +34,7 @@ export const LevelCleared: React.FC<LevelClearedProps> = ({ level, next, firstFa
     <div className="cleared-scrim" onMouseDown={(e) => e.target === e.currentTarget && onStay()}>
       <div className="cleared" role="dialog" aria-modal="true" aria-labelledby="cleared-title">
         <div className="cleared-head">
-          <Mascot mood="cheer" />
+          <Mascot pose="congrats" size={112} />
           <div>
             <p className="cleared-meta">Level {level.levelNumber} cleared</p>
             <h2 className="cleared-title" id="cleared-title">
@@ -55,7 +55,7 @@ export const LevelCleared: React.FC<LevelClearedProps> = ({ level, next, firstFa
                   </dd>
                 </>
               )}
-              <dt>{firstFail ? 'Now' : 'Result'}</dt>
+              <dt>{firstFail ? 'Now' : 'Raj got'}</dt>
               <dd className="is-good">
                 {fmtStatus(win.status)} · {fmtMs(win.latencyMs)}
                 {win.servedBy && <span className="cleared-by"> · from {win.servedBy}</span>}

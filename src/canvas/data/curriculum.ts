@@ -24,8 +24,8 @@ export const CANVAS_CURRICULUM: LevelDefinition[] = [
     introduces: ['client', 'server', 'port', 'connection', 'http', 'request', 'response', 'database', 'sql', 'status-code', 'latency'],
     initialNodes: [
       browserNode(),
-      makeNode('node-server-1', 'server', 'Server 1', 460, 150),
-      makeNode('node-db-primary', 'database', 'PostgreSQL', 760, 150, { rows: 12480 })
+      makeNode('node-server-1', 'server', 'Server 1', 570, 150),
+      makeNode('node-db-primary', 'database', 'PostgreSQL', 870, 150, { rows: 12480 })
     ],
     initialWires: [],
     simulatedTrafficRps: 1,
@@ -65,8 +65,8 @@ export const CANVAS_CURRICULUM: LevelDefinition[] = [
     introduces: ['rps', 'capacity', 'cpu', 'overload', 'timeout', 'littles-law'],
     initialNodes: [
       browserNode(),
-      makeNode('node-server-1', 'server', 'Server 1', 460, 150),
-      makeNode('node-db-primary', 'database', 'PostgreSQL', 760, 150, { rows: 12481 })
+      makeNode('node-server-1', 'server', 'Server 1', 570, 150),
+      makeNode('node-db-primary', 'database', 'PostgreSQL', 870, 150, { rows: 12481 })
     ],
     initialWires: [makeWire('node-browser', 'node-server-1'), makeWire('node-server-1', 'node-db-primary')],
     simulatedTrafficRps: 40,
@@ -102,10 +102,10 @@ export const CANVAS_CURRICULUM: LevelDefinition[] = [
     introduces: ['vertical-scaling', 'horizontal-scaling', 'instance', 'load-balancer', 'round-robin'],
     initialNodes: [
       browserNode(),
-      makeNode('node-balancer', 'balancer', 'Load balancer', 440, 170),
-      makeNode('node-server-1', 'server', 'Server 1', 710, 40),
-      makeNode('node-server-2', 'server', 'Server 2', 710, 300),
-      makeNode('node-db-primary', 'database', 'PostgreSQL', 980, 170, { rows: 12481 })
+      makeNode('node-balancer', 'balancer', 'Load balancer', 550, 170),
+      makeNode('node-server-1', 'server', 'Server 1', 820, 40),
+      makeNode('node-server-2', 'server', 'Server 2', 820, 300),
+      makeNode('node-db-primary', 'database', 'PostgreSQL', 1090, 170, { rows: 12481 })
     ],
     initialWires: [makeWire('node-browser', 'node-server-1'), makeWire('node-server-1', 'node-db-primary')],
     simulatedTrafficRps: 450,
@@ -146,11 +146,11 @@ export const CANVAS_CURRICULUM: LevelDefinition[] = [
     introduces: ['session', 'cookie', '401', 'stateless', 'redis'],
     initialNodes: [
       browserNode(),
-      makeNode('node-balancer', 'balancer', 'Load balancer', 440, 170),
-      makeNode('node-server-1', 'server', 'Server 1', 710, 40, { localSessions: [G] }),
-      makeNode('node-server-2', 'server', 'Server 2', 710, 300, { localSessions: [] }),
-      makeNode('node-redis', 'redis', 'Redis sessions', 980, 300, { role: 'session' }),
-      makeNode('node-db-primary', 'database', 'PostgreSQL', 980, 40, { rows: 12482 })
+      makeNode('node-balancer', 'balancer', 'Load balancer', 550, 170),
+      makeNode('node-server-1', 'server', 'Server 1', 820, 40, { localSessions: [G] }),
+      makeNode('node-server-2', 'server', 'Server 2', 820, 300, { localSessions: [] }),
+      makeNode('node-redis', 'redis', 'Redis sessions', 1090, 300, { role: 'session' }),
+      makeNode('node-db-primary', 'database', 'PostgreSQL', 1090, 40, { rows: 12482 })
     ],
     initialWires: [
       makeWire('node-browser', 'node-balancer'),
@@ -195,10 +195,10 @@ export const CANVAS_CURRICULUM: LevelDefinition[] = [
     hiddenNote: 'The Redis session store from Level 4 is still running. It’s hidden here so the database problem is easier to see.',
     initialNodes: [
       browserNode(),
-      makeNode('node-balancer', 'balancer', 'Load balancer', 440, 170),
-      makeNode('node-fleet', 'server', 'App fleet', 710, 170, { instances: 4, connsPerInstance: 30 }),
-      makeNode('node-pool', 'pool', 'PgBouncer', 980, 330, { poolSize: 20 }),
-      makeNode('node-db-primary', 'database', 'PostgreSQL', 1250, 170, { rows: 1_204_480, maxConnections: 100 })
+      makeNode('node-balancer', 'balancer', 'Load balancer', 550, 170),
+      makeNode('node-fleet', 'server', 'App fleet', 820, 170, { instances: 4, connsPerInstance: 30 }),
+      makeNode('node-pool', 'pool', 'PgBouncer', 1090, 330, { poolSize: 20 }),
+      makeNode('node-db-primary', 'database', 'PostgreSQL', 1360, 170, { rows: 1_204_480, maxConnections: 100 })
     ],
     initialWires: [makeWire('node-browser', 'node-balancer'), makeWire('node-balancer', 'node-fleet'), makeWire('node-fleet', 'node-db-primary')],
     simulatedTrafficRps: 600,
@@ -240,11 +240,11 @@ export const CANVAS_CURRICULUM: LevelDefinition[] = [
     hiddenNote: 'The Redis session store is still running, hidden.',
     initialNodes: [
       browserNode(),
-      makeNode('node-balancer', 'balancer', 'Load balancer', 440, 170),
-      makeNode('node-fleet', 'server', 'App fleet', 710, 170, { instances: 14, connsPerInstance: 30 }),
-      makeNode('node-cache', 'redis', 'Redis cache', 980, 10, { role: 'cache' }),
-      makeNode('node-pool', 'pool', 'PgBouncer', 980, 330, { poolSize: 20 }),
-      makeNode('node-db-primary', 'database', 'PostgreSQL', 1250, 330, { rows: 1_904_220, maxConnections: 100, queryCapacity: 800 })
+      makeNode('node-balancer', 'balancer', 'Load balancer', 550, 170),
+      makeNode('node-fleet', 'server', 'App fleet', 820, 170, { instances: 14, connsPerInstance: 30 }),
+      makeNode('node-cache', 'redis', 'Redis cache', 1090, 10, { role: 'cache' }),
+      makeNode('node-pool', 'pool', 'PgBouncer', 1090, 330, { poolSize: 20 }),
+      makeNode('node-db-primary', 'database', 'PostgreSQL', 1360, 330, { rows: 1_904_220, maxConnections: 100, queryCapacity: 800 })
     ],
     initialWires: [makeWire('node-browser', 'node-balancer'), makeWire('node-balancer', 'node-fleet'), makeWire('node-fleet', 'node-pool'), makeWire('node-pool', 'node-db-primary')],
     simulatedTrafficRps: 3000,
@@ -283,11 +283,11 @@ export const CANVAS_CURRICULUM: LevelDefinition[] = [
     hiddenNote: 'The session store and the availability cache are still running, hidden.',
     initialNodes: [
       browserNode(),
-      makeNode('node-balancer', 'balancer', 'Load balancer', 440, 170),
-      makeNode('node-fleet', 'server', 'App fleet', 710, 170, { instances: 4, connsPerInstance: 30 }),
-      makeNode('node-pool', 'pool', 'PgBouncer', 980, 60, { poolSize: 20 }),
-      makeNode('node-queue', 'queue', 'Job queue', 980, 340),
-      makeNode('node-db-primary', 'database', 'PostgreSQL', 1250, 60, { rows: 2_310_904, maxConnections: 100 })
+      makeNode('node-balancer', 'balancer', 'Load balancer', 550, 170),
+      makeNode('node-fleet', 'server', 'App fleet', 820, 170, { instances: 4, connsPerInstance: 30 }),
+      makeNode('node-pool', 'pool', 'PgBouncer', 1090, 60, { poolSize: 20 }),
+      makeNode('node-queue', 'queue', 'Job queue', 1090, 340),
+      makeNode('node-db-primary', 'database', 'PostgreSQL', 1360, 60, { rows: 2_310_904, maxConnections: 100 })
     ],
     initialWires: [makeWire('node-browser', 'node-balancer'), makeWire('node-balancer', 'node-fleet'), makeWire('node-fleet', 'node-pool'), makeWire('node-pool', 'node-db-primary')],
     simulatedTrafficRps: 600,
@@ -324,11 +324,11 @@ export const CANVAS_CURRICULUM: LevelDefinition[] = [
     hiddenNote: 'The session store, cache, job queue and PgBouncer are still running, hidden. Each shard has its own PgBouncer.',
     initialNodes: [
       browserNode(),
-      makeNode('node-balancer', 'balancer', 'Load balancer', 440, 170),
-      makeNode('node-fleet', 'server', 'App fleet', 710, 170, { instances: 4 }),
-      makeNode('node-shard-a', 'database', 'Shard A', 980, -20, { shard: 'A', rows: 210_000_000 }),
-      makeNode('node-shard-b', 'database', 'Shard B', 980, 190, { shard: 'B', rows: 0 }),
-      makeNode('node-shard-c', 'database', 'Shard C', 980, 400, { shard: 'C', rows: 0 })
+      makeNode('node-balancer', 'balancer', 'Load balancer', 550, 170),
+      makeNode('node-fleet', 'server', 'App fleet', 820, 170, { instances: 4 }),
+      makeNode('node-shard-a', 'database', 'Shard A', 1090, -20, { shard: 'A', rows: 210_000_000 }),
+      makeNode('node-shard-b', 'database', 'Shard B', 1090, 190, { shard: 'B', rows: 0 }),
+      makeNode('node-shard-c', 'database', 'Shard C', 1090, 400, { shard: 'C', rows: 0 })
     ],
     initialWires: [makeWire('node-browser', 'node-balancer'), makeWire('node-balancer', 'node-fleet'), makeWire('node-fleet', 'node-shard-a')],
     simulatedTrafficRps: 600,

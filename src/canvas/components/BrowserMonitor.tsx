@@ -1,7 +1,6 @@
 import React from 'react';
-import { Lock, RotateCw, MessageSquare, Code2, Loader2, TrainFront } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Code2, Loader2, Lock, MessageSquare, Minus, RotateCw, Square, TrainFront, X } from 'lucide-react';
 import { CanvasNode, ClientAction, LevelMechanics } from '../types';
-import { SID } from '../sim/engine';
 import { BERTHS_TAKEN, DEFAULT_BERTH, PERSONA, TRIP, berthType, inr } from '../data/story';
 
 export interface NetworkEntry {
@@ -41,6 +40,8 @@ export interface CrowdView {
   gaveUp: number;
 }
 
+const SHORT: Record<string, string> = { Lower: 'L', Middle: 'M', Upper: 'U', 'Side lower': 'SL', 'Side upper': 'SU' };
+
 const BAYS = [
   ['1', '2', '3', '4', '5', '6', '7', '8'],
   ['9', '10', '11', '12', '13', '14', '15', '16']
@@ -53,7 +54,6 @@ interface BrowserMonitorProps {
   client: ClientState;
   crowd?: CrowdView;
   now: number;
-  busyLabel?: string; // replaces the elapsed timer while a step-by-step request plays
   isPendingWireActive: boolean;
   highlighted?: boolean; // named in the story text under the pointer
   onAction: (action: ClientAction) => void;
@@ -63,8 +63,15 @@ interface BrowserMonitorProps {
   onOpenCode: (nodeId: string) => void;
 }
 
-const statusTone = (s: number | null) => (s === null ? 'pending' : s >= 200 && s < 300 ? 'ok' : s >= 400 && s < 500 ? 'warn' : 'err');
-const fmtMs = (ms: number) => (ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : `${ms} ms`);
+// What a real booking site shows the passenger. The why goes to the mascot, not on this screen.
+const siteMessage = (l: NonNullable<ClientState['last']>): { tone: 'ok' | 'warn' | 'err'; text: string } => {
+  if (l.status === 0) return { tone: 'err', text: 'No internet. Check your connection and try again.' };
+  if (l.status === 200) return { tone: 'ok', text: l.action === 'buy' ? `Booking confirmed. ${l.title}.` : 'Availability updated.' };
+  if (l.status === 401) return { tone: 'warn', text: 'Your session has expired. Please log in again.' };
+  if (l.status === 504) return { tone: 'err', text: 'This is taking too long. Please try again.' };
+  if (l.status === 502) return { tone: 'err', text: 'Service unavailable. Please try again in a moment.' };
+  return { tone: 'err', text: 'Something went wrong on our side. Please try again.' };
+};
 
 export const BrowserMonitor: React.FC<BrowserMonitorProps> = ({
   node,
@@ -73,7 +80,6 @@ export const BrowserMonitor: React.FC<BrowserMonitorProps> = ({
   client,
   crowd,
   now,
-  busyLabel,
   isPendingWireActive,
   highlighted,
   onAction,
@@ -83,11 +89,10 @@ export const BrowserMonitor: React.FC<BrowserMonitorProps> = ({
   onOpenCode
 }) => {
   const busy = !!client.sending;
-  const elapsed = client.sending ? Math.max(0, now - client.sending.startedAt) : 0;
-  const showCookie = levelNumber >= 4;
   const showRefresh = !!mechanics.readHeavy || levelNumber >= 6;
   const stop = (e: React.SyntheticEvent) => e.stopPropagation();
   const mine = client.booked.includes(client.berth);
+  const msg = client.last ? siteMessage(client.last) : null;
 
   return (
     <div className={`bm ${isPendingWireActive ? 'is-wiring' : ''} ${highlighted ? 'is-ref' : ''}`} onMouseUp={() => isPendingWireActive && onEndWire(node.id, 'in')}>
@@ -124,116 +129,127 @@ export const BrowserMonitor: React.FC<BrowserMonitorProps> = ({
       )}
 
       <div className="bm-bezel">
-        <div className="bm-chrome">
-          <span className="bm-url">
-            <Lock size={16} /> {TRIP.site}
-            <span className="bm-url-path">/tatkal</span>
-          </span>
-          <button className="bm-code-btn" title="Code" onMouseDown={stop} onClick={() => onOpenCode(node.id)}>
-            <Code2 size={16} />
-          </button>
-        </div>
-
-        <div className="bm-page">
-          {client.messages.length > 0 && (
-            <div className="bm-email" key={client.messages[client.messages.length - 1].id}>
-              <MessageSquare size={16} /> {client.messages[client.messages.length - 1].text}
-            </div>
-          )}
-
-          <div className="bm-header">
-            <div>
-              <div className="bm-brand">
-                <TrainFront size={16} /> {TRIP.brand} · Tatkal
-              </div>
-              <div className="bm-sub">
-                {TRIP.train} · {TRIP.from} → {TRIP.to} · coach {TRIP.coach} (3A)
-              </div>
-            </div>
-            <div className="bm-user">
-              {PERSONA.name}
-              {showCookie && <span className="bm-cookie">cookie sid={SID}</span>}
-            </div>
+        <div className="bm-window">
+          {/* the browser: one tab, the address bar, nothing the page itself would not show */}
+          <div className="bm-toolbar">
+            <span className="bm-nav" aria-hidden>
+              <ArrowLeft size={16} />
+              <ArrowRight size={16} />
+              {busy ? <Loader2 size={16} className="spin" /> : <RotateCw size={16} />}
+            </span>
+            <span className="bm-url">
+              <Lock size={16} /> {TRIP.site}
+              <span className="bm-url-path">/tatkal</span>
+            </span>
+            <button className="bm-code-btn" title="Code" onMouseDown={stop} onClick={() => onOpenCode(node.id)}>
+              <Code2 size={16} />
+            </button>
+            <span className="bm-winctl" aria-hidden>
+              <Minus size={16} />
+              <Square size={16} />
+              <X size={16} />
+            </span>
           </div>
 
-          {showRefresh && (
-            <div className="bm-free">
-              <span>
-                Availability <strong className="tone-ok">AVL {client.available}</strong>
-              </span>
-              <button className="bm-refresh" disabled={busy} onMouseDown={stop} onClick={() => onAction('browse')} title="Refresh">
-                <RotateCw size={16} className={busy && client.sending?.action === 'browse' ? 'spin' : ''} /> Refresh
-              </button>
-            </div>
-          )}
-
-          <div className="bm-seats" onMouseDown={stop}>
-            {BAYS.map((bay, b) => (
-              <div className="bm-seat-row" key={b}>
-                {bay.map((n) => {
-                  const own = client.booked.includes(n);
-                  const taken = BERTHS_TAKEN.has(n);
-                  const selected = client.berth === n;
-                  return (
-                    <button
-                      key={n}
-                      className={`bm-seat ${taken ? 'sold' : ''} ${own ? 'mine' : ''} ${selected && !own ? 'selected' : ''}`}
-                      disabled={taken || own || busy}
-                      onClick={() => onSelectBerth(n)}
-                      title={taken ? `Berth ${n}: booked` : own ? `Berth ${n}: yours` : `Berth ${n} · ${berthType(n)}`}
-                    >
-                      {n}
-                    </button>
-                  );
-                })}
+          <div className="bm-page">
+            {client.messages.length > 0 && (
+              <div className="bm-email" key={client.messages[client.messages.length - 1].id}>
+                <MessageSquare size={16} /> {client.messages[client.messages.length - 1].text}
               </div>
-            ))}
-          </div>
-
-          <button className={`bm-cta ${busy ? 'is-busy' : ''}`} disabled={busy || mine} onMouseDown={stop} onClick={() => onAction('buy')}>
-            {busy ? (
-              <>
-                <Loader2 size={16} className="spin" /> {busyLabel ?? `Waiting for the response… ${(elapsed / 1000).toFixed(1)} s`}
-              </>
-            ) : mine ? (
-              <>Berth {client.berth} is yours: pick another</>
-            ) : (
-              <>
-                Book berth {client.berth} ({berthType(client.berth)}) · ₹{inr(TRIP.fare)}
-              </>
             )}
-          </button>
 
-          {client.last && (
-            <div className={`bm-result tone-${client.last.status === 0 ? 'err' : statusTone(client.last.status)} ${busy ? 'is-stale' : ''}`}>
-              <div className="bm-result-head">
-                <span className="bm-status">{client.last.status === 0 ? 'no connection' : `${client.last.status} ${client.last.statusText}`}</span>
-                <span className="bm-result-title">
-                  {client.last.title === `${client.last.status} ${client.last.statusText}` ? '' : client.last.title}
-                </span>
-                {client.last.status !== 0 && <span className="bm-result-ms">{fmtMs(client.last.latencyMs)}</span>}
-              </div>
-              <p className="bm-result-detail">{client.last.detail}</p>
-            </div>
-          )}
-        </div>
-
-        <div className="bm-network">
-          <div className="bm-net-head">
-            <span>Network</span>
-            <span>Status</span>
-            <span>Time</span>
-          </div>
-          {client.network.length === 0 && <div className="bm-net-empty">No requests yet</div>}
-          {client.network.slice(-3).map((r) => (
-            <div className="bm-net-row" key={r.id}>
-              <span className="bm-net-req">
-                <b>{r.method}</b> {r.path}
+            <div className="bm-site-nav">
+              <span className="bm-brand">
+                <TrainFront size={16} /> {TRIP.brand}
               </span>
-              <span className={`bm-net-status tone-${r.status === 0 ? 'err' : statusTone(r.status)}`}>{r.status === null ? '…' : r.status === 0 ? 'failed' : r.status}</span>
-              <span className="bm-net-ms">{r.ms === null ? '' : fmtMs(r.ms)}</span>
+              <span className="bm-user">Hi, {PERSONA.name}</span>
             </div>
-          ))}
+
+            <div className="bm-body">
+              {/* left: the berth map */}
+              <div className="bm-main">
+                {/* the coach from above: per bay two facing benches (lower, middle, upper) from the
+                    window to the aisle, and the two side berths across the aisle by the other window */}
+                <div className="bm-coach" onMouseDown={stop} aria-label={`Coach ${TRIP.coach} berths`}>
+                  {BAYS.map((bay, b) => (
+                    <div className="bm-bay" key={b}>
+                      {[
+                        [0, 1, 2, 6],
+                        [3, 4, 5, 7]
+                      ].map((row, r) => (
+                        <div className="bm-bay-row" key={r}>
+                          {row.map((i, k) => {
+                            const n = bay[i];
+                            const own = client.booked.includes(n);
+                            const taken = BERTHS_TAKEN.has(n);
+                            const selected = client.berth === n;
+                            return (
+                              <React.Fragment key={n}>
+                                {k === 3 && <span className="bm-aisle" aria-hidden />}
+                                <button
+                                  className={`bm-seat ${taken ? 'sold' : ''} ${own ? 'mine' : ''} ${selected && !own ? 'selected' : ''}`}
+                                  disabled={taken || own || busy}
+                                  onClick={() => onSelectBerth(n)}
+                                  title={taken ? `Berth ${n} (${berthType(n)}): booked` : own ? `Berth ${n}: yours` : `Berth ${n} · ${berthType(n)}`}
+                                >
+                                  <b>{n}</b>
+                                  <span>{SHORT[berthType(n)]}</span>
+                                </button>
+                              </React.Fragment>
+                            );
+                          })}
+                        </div>
+                      ))}
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* right: what you are about to buy, and the button */}
+              <div className="bm-side">
+                <div className="bm-train">
+                  <div className="bm-train-row">
+                    <span className="bm-train-name">{TRIP.train}</span>
+                    {showRefresh && (
+                      <span className="bm-avl">
+                        <strong className="tone-ok">AVL {client.available}</strong>
+                        <button className="bm-refresh" disabled={busy} onMouseDown={stop} onClick={() => onAction('browse')} title="Refresh availability">
+                          <RotateCw size={16} className={busy && client.sending?.action === 'browse' ? 'spin' : ''} />
+                        </button>
+                      </span>
+                    )}
+                  </div>
+                  <div className="bm-sub">
+                    {TRIP.from} → {TRIP.to} · {TRIP.coach} · 3A
+                  </div>
+                </div>
+                <div className="bm-pick">
+                  <span>
+                    Berth {client.berth} · {berthType(client.berth)}
+                  </span>
+                  <strong>₹{inr(TRIP.fare)}</strong>
+                </div>
+                <button className={`bm-cta ${busy ? 'is-busy' : ''}`} disabled={busy || mine} onMouseDown={stop} onClick={() => onAction('buy')}>
+                  {busy && client.sending?.action === 'buy' ? (
+                    <>
+                      <Loader2 size={16} className="spin" /> Booking…
+                    </>
+                  ) : mine ? (
+                    <>Booked</>
+                  ) : (
+                    <>Book now</>
+                  )}
+                </button>
+                {/* what the site says, under the button as booking sites do: short, for the passenger.
+                    The slot is always there, so the screen never grows when a message arrives. */}
+                <p className={`bm-msg ${msg ? `tone-${msg.tone}` : 'is-empty'} ${busy ? 'is-stale' : ''}`} role="status">
+                  {msg?.text}
+                </p>
+              </div>
+            </div>
+
+          </div>
+
         </div>
 
         <div
@@ -249,6 +265,10 @@ export const BrowserMonitor: React.FC<BrowserMonitorProps> = ({
         >
           <span className="bm-jack-dot" />
         </div>
+      </div>
+      <div className="bm-stand" aria-hidden>
+        <span className="bm-neck" />
+        <span className="bm-foot" />
       </div>
     </div>
   );
