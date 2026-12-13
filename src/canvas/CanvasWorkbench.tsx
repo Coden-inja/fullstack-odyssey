@@ -37,7 +37,7 @@ import { Wordmark } from './components/Wordmark';
 import { Mascot } from './components/Mascot';
 
 const TOUR: TourStep[] = [
-  { target: '.bm-bezel', text: 'This is Raj’s computer. He’s trying to book a Tatkal train ticket at 10 AM, along with lakhs of other people.' },
+  { target: '.bm-bezel', text: 'This is Bukesh’s computer. He’s trying to book a Tatkal train ticket at 10 AM, along with lakhs of other people.' },
   { target: '.bm-cta', text: 'Press Book to send his request. You’ll watch it travel, one step at a time.' },
   { target: '.bm-jack', text: 'Requests travel along cables. Drag from a round dot to another card to connect them.' },
   { target: '[data-tour="goals"]', text: 'Each level has a few goals. They tick off as you reach them.' },

@@ -2,7 +2,7 @@
 // level, message and generated snippet follows.
 
 export const PERSONA = {
-  name: 'Raj',
+  name: 'Bukesh',
   city: 'Indore',
   userId: 42,
   sid: '8f3a'

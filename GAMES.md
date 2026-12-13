@@ -8,7 +8,7 @@ README.md and CURRICULUM_USER_JOURNEY.md describe the first plan (ten separate l
 
 ## Game 1: Tatkal Rush (live)
 
-Raj from Indore needs a berth on the Avantika Express to Mumbai, booked on a made-up site, RailKhidki, when Tatkal opens at 10:00 AM and lakhs of people press Book at once.
+Bukesh from Indore needs a berth on the Avantika Express to Mumbai, booked on a made-up site, RailKhidki, when Tatkal opens at 10:00 AM and lakhs of people press Book at once.
 
 What it teaches, one level each:
 1. A first request: client, server, port, HTTP, SQL, status codes, latency.

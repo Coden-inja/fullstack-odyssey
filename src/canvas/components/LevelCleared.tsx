@@ -55,7 +55,7 @@ export const LevelCleared: React.FC<LevelClearedProps> = ({ level, next, firstFa
                   </dd>
                 </>
               )}
-              <dt>{firstFail ? 'Now' : 'Raj got'}</dt>
+              <dt>{firstFail ? 'Now' : 'Bukesh got'}</dt>
               <dd className={win.status === 200 ? 'is-good' : 'is-bad'}>
                 {fmtStatus(win.status)} · {fmtMs(win.latencyMs)}
                 {win.servedBy && <span className="cleared-by"> · from {win.servedBy}</span>}
@@ -76,7 +76,7 @@ export const LevelCleared: React.FC<LevelClearedProps> = ({ level, next, firstFa
           <section className="cleared-section">
             <p className="cleared-next">
               <strong>Every level cleared.</strong>
-              <span>You took Raj from one server to a sharded database.</span>
+              <span>You took Bukesh from one server to a sharded database.</span>
             </p>
           </section>
         )}

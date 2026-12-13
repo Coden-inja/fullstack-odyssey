@@ -69,7 +69,7 @@ const GAMES = [
     art: <TrainArt />,
     eyebrow: 'Game 1 · 8 levels',
     title: 'The Tatkal Rush',
-    pitch: 'Raj needs a berth to Mumbai. At 10:00 AM lakhs of people press Book at once. Wire up servers, load balancers, caches and queues until the site survives.',
+    pitch: 'Bukesh needs a berth to Mumbai. At 10:00 AM lakhs of people press Book at once. Wire up servers, load balancers, caches and queues until the site survives.',
     tags: ['load balancing', 'sessions', 'caching', 'queues', 'sharding'],
     ready: true
   },
