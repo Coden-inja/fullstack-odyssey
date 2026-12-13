@@ -6,7 +6,7 @@ README.md and CURRICULUM_USER_JOURNEY.md describe the first plan (ten separate l
 
 ---
 
-## Game 1: The Tatkal Rush (live)
+## Game 1: Tatkal Rush (live)
 
 Raj from Indore needs a berth on the Avantika Express to Mumbai, booked on a made-up site, RailKhidki, when Tatkal opens at 10:00 AM and lakhs of people press Book at once.
 
@@ -42,6 +42,12 @@ Story, setting and levels are not decided yet.
 ---
 
 ## Shared across all games
+
+### The name and logo (decided December 2026)
+
+TodJod, Hindi for "break and join": every game breaks a working system first, then you join the pieces to fix it. The name states the teaching method, not a metaphor, so no game has to fit it. Each game keeps its own name beside it in the top bar: "TodJod / Tatkal Rush".
+
+Logo: "Tod" in ink, "Jod" in the accent blue, and the whole sandwich mascot standing in for the o of Jod (`Wordmark.tsx`). App icon and favicon: the whole sandwich on a blue tile (`public/`). Large transparent logo: `public/logo.png`.
 
 ### The mascot (started December 2026)
 

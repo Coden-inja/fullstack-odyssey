@@ -33,6 +33,7 @@ import { ConceptText, StoryText } from './components/ConceptText';
 import { LevelCleared, RunSummary } from './components/LevelCleared';
 import { Tour, TourStep } from './components/Tour';
 import { GuideLine, MascotGuide } from './components/MascotGuide';
+import { Wordmark } from './components/Wordmark';
 import { Mascot } from './components/Mascot';
 
 const TOUR: TourStep[] = [
@@ -727,7 +728,9 @@ export const CanvasWorkbench: React.FC = () => {
     <div className="wb" onMouseMove={handleMouseMove} onMouseUp={handleMouseUp} onMouseLeave={handleMouseUp}>
       <header className="wb-nav">
         <div className="wb-brand">
-          <span>TodJod</span>
+          <Wordmark />
+          <span className="wb-brand-sep" aria-hidden>/</span>
+          <span className="wb-game">Tatkal Rush</span>
         </div>
 
         <nav className="wb-levels" aria-label="Levels">

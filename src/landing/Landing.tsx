@@ -1,5 +1,6 @@
 import React from 'react';
 import { ArrowRight } from 'lucide-react';
+import { Wordmark } from '../canvas/components/Wordmark';
 import './landing.css';
 
 // The front door: one card per game. Each card opens a page that is only about that game.
@@ -87,7 +88,7 @@ export const Landing: React.FC = () => (
   <div className="land">
     <header className="land-head">
       <div className="land-brand">
-        TodJod
+        <Wordmark />
       </div>
       <h1>
         Learn how real backends work by building one, <em>breaking it</em>, and fixing it.

@@ -114,6 +114,12 @@ Measured on the running app before the redesign: default view, level in progress
 
 **Overlays.** Level cleared fires confetti twice (in the canvas and again behind the modal), a ribbon with a green glow ring and a popping badge with a double ring. The recap modal is centred, with an UPPERCASE eyebrow and pill chips. The quiz had a pill eyebrow with a dot, letter badges, tinted cards and a nested "SOURCE" card. Toasts and the hint card use 4px coloured side bars. The inspector's eyebrow is UPPERCASE; its code block uses a hard-coded dark brown.
 
+## Brand
+
+- The logo is `Wordmark.tsx`, sized in em, so it scales with the font size around it (20px in the top bar). Inter 900, letter-spacing −0.045em; the sandwich is 0.96em tall and replaces the o of Jod. Don't rebuild it from text plus an emoji, and don't recolour Tod or Jod.
+- The icon (favicon, app icon) is the whole sandwich on the accent tile, 84% of the tile, corner radius 23%. It never peeks over anything: peeking is for the game.
+- On narrow screens the game name drops first; the logo stays.
+
 ## Tried and rejected
 
 - **Quizzes** (the "Check yourself" button, the quiz modal, the quiz chip in the sidebar and the quiz data in the curriculum). Removed completely at the user's request.
@@ -124,3 +130,5 @@ Measured on the running app before the redesign: default view, level in progress
 - **Explanations on Raj's screen, or in a card over it.** The screen is the site; explanations moved to the mascot and the result card.
 - **The robot mascot** (a blue server box with a face). It looked robotic and tied the mascot to servers. **Hand-drawn SVG sandwiches** also looked wrong; the poses are AI-generated images instead.
 - **A hopping mascot.** Replaced by still poses plus the peek motion.
+- **Site names:** Fullstack Odyssey, Web Rasoi (a kitchen metaphor every game would have had to fit), Chaipi, Jhaank, Sab OK, Stackwala and others. TodJod won because it names the method.
+- **Logos:** the peeking sandwich over the word or over a card, Tod and Jod as two wired cards, and icons where the sandwich peeks over a blank card (it peeked at nothing).
