@@ -1,4 +1,4 @@
-# Fullstack Odyssey: The Complete Developer Journey
+# TodJod: The Complete Developer Journey
 
 An end-to-end walkthrough of a software engineer exploring, interacting with, and mastering the **True Fullstack 10** curriculum.
 
@@ -6,7 +6,7 @@ An end-to-end walkthrough of a software engineer exploring, interacting with, an
 
 ## 🏛️ Act 0: The Arrival (Landing Catalog)
 
-A developer opens **[Fullstack Odyssey](https://fullstack-odyssey.vercel.app)**.
+A developer opens **[TodJod](https://fullstack-odyssey.vercel.app)**.
 
 Instead of a generic tutorial wall of text or static code snippets, they are greeted by an engineering-grade dashboard:
 - **Header Progress Metric**: `Curriculum Mastery: 0 / 10 Completed (0%)` with a sleek gradient progress track.
@@ -343,4 +343,4 @@ The developer presses **`[Esc]`** or clicks **`← All Labs`** to return to the 
   - Git Merkle DAG parent pointers & detached HEAD states
   - Multi-stage Docker caching & zero-downtime Anycast cutover
 
-**Fullstack Odyssey has accomplished its mission.**
+**TodJod has accomplished its mission.**

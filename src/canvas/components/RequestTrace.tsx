@@ -20,13 +20,20 @@ export const RequestTrace: React.FC<RequestTraceProps> = ({ hops, activeIndex, r
   const shown = running ? hops.slice(0, activeIndex + 1) : hops;
 
   useEffect(() => {
-    // while running follow the newest step; once done, show the outcome from its first line
-    // scroll the list only: scrollIntoView would also scroll the canvas behind it
+    // Show the newest steps, and only whole ones: the list is sized to exactly the steps that
+    // fit at the bottom, so no step is ever cut in half at the top. Older steps stay a scroll away.
+    // Scroll the list only: scrollIntoView would also scroll the canvas behind it.
     const list = listRef.current;
-    const last = list?.lastElementChild as HTMLElement | null;
-    if (list && last) list.scrollTop = running ? list.scrollHeight : last.offsetTop - list.offsetTop;
-    // scrolled lists fade their top edge, so a step cut in half reads as "more above", not as a broken line
-    if (list) list.classList.toggle('is-scrolled', list.scrollTop > 0);
+    if (!list) return;
+    list.style.height = '';
+    const max = parseFloat(getComputedStyle(list).maxHeight);
+    const total = list.scrollHeight;
+    if (!(total > max)) return;
+    const base = list.getBoundingClientRect().top - list.scrollTop;
+    const tops = [...list.children].map((el) => el.getBoundingClientRect().top - base);
+    const first = tops.find((t) => total - t <= max) ?? tops[tops.length - 1];
+    list.style.height = `${total - first}px`;
+    list.scrollTop = first;
   }, [shown.length, running]);
 
   if (!hops.length && !outcome) return null;
@@ -39,11 +46,7 @@ export const RequestTrace: React.FC<RequestTraceProps> = ({ hops, activeIndex, r
         <ChevronDown size={16} className="trace-chevron" />
       </button>
       {open && (
-        <ol
-          className="trace-list"
-          ref={listRef}
-          onScroll={(e) => e.currentTarget.classList.toggle('is-scrolled', e.currentTarget.scrollTop > 0)}
-        >
+        <ol className="trace-list" ref={listRef}>
           {shown.map((h, i) => {
             const isNow = running && i === activeIndex;
             return (

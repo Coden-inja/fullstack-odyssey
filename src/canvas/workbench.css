@@ -472,6 +472,15 @@
   accent-color: var(--accent);
   cursor: pointer;
 }
+/* laptop widths (and 125% display scaling): keep the dock on one row */
+@media (max-width: 1200px) {
+  .dock-slider {
+    width: 96px;
+  }
+  .dock-speed-label {
+    display: none; /* the Step / Slow / Normal buttons say it; "Traffic" stays, the slider alone doesn't */
+  }
+}
 .seg {
   display: flex;
 }
@@ -1282,10 +1291,6 @@
 }
 .trace.is-closed .trace-chevron {
   transform: rotate(180deg);
-}
-.trace-list.is-scrolled {
-  /* a step scrolled half out of view fades out instead of showing as a cut fragment */
-  mask-image: linear-gradient(to bottom, transparent 14px, #000 32px);
 }
 .trace-list {
   display: flex;

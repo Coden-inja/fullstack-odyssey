@@ -1,4 +1,4 @@
-# Fullstack Odyssey: the games
+# TodJod: the games
 
 Story-driven backend games. In each one you wire up a working system yourself, push it until it breaks, and fix it. Every level opens with its problem live and the fix unwired. Each game is a story from everyday India.
 

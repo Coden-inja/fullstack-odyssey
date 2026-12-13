@@ -25,9 +25,10 @@ export interface FlowState {
   served: Record<string, number>; // completions per second per node
   gaveUp: Record<string, number>; // timeouts per second per node
   link: Record<string, number>; // req/s along each wire, for the moving dots
+  shed: Record<string, number>; // a leftover line clearing after an overload ends: req/s leaving it (served or timed out)
 }
 
-export const emptyFlow = (): FlowState => ({ t: 0, backlog: {}, arriving: {}, capacity: {}, served: {}, gaveUp: {}, link: {} });
+export const emptyFlow = (): FlowState => ({ t: 0, backlog: {}, arriving: {}, capacity: {}, served: {}, gaveUp: {}, link: {}, shed: {} });
 
 const queueStep = (B: number, lambda: number, mu: number, dt: number) => {
   const max = mu * TIMEOUT_S;
@@ -59,7 +60,24 @@ export function stepFlow(
   for (const server of servers) {
     const lambda = inst && backends.includes(server) ? (rps * instancesOf(server)) / inst : 0;
     const mu = mech.serverCapacityRps * instancesOf(server);
-    const q = queueStep(prev.backlog[server.id] ?? 0, lambda, mu, dt);
+    // Tatkal is a spike, not a ramp: lakhs press Book in the same second. The moment arrivals
+    // first pass capacity, that crowd is already in line, so the line starts full (10 s of work)
+    // instead of growing slowly. Otherwise a quick Book right after the rush starts finds a short
+    // line and gets a slow 200 OK, which contradicts the full line shown a moment later.
+    const wasOver = (prev.arriving[server.id] ?? 0) > (prev.capacity[server.id] ?? Infinity);
+    const rushStarts = lambda > mu && !wasOver;
+    const B0 = rushStarts ? mu * TIMEOUT_S : prev.backlog[server.id] ?? 0;
+    const q = queueStep(B0, lambda, mu, dt);
+    // When the overload ends, the line left over from it can't outlive the browser timeout:
+    // everyone in it pressed Book during the rush and gives up 10 s later if not served. So it
+    // clears within TIMEOUT_S, not at the trickle of μ − λ (25/s at 225 vs 250: 100 s).
+    const shedRate = lambda <= mu && B0 > 0 ? (wasOver ? B0 / TIMEOUT_S : prev.shed?.[server.id] ?? 0) : 0;
+    if (shedRate > mu - lambda) {
+      q.B = Math.max(0, B0 - shedRate * dt);
+      q.served = mu;
+      q.gaveUp = shedRate - (mu - lambda); // the ones whose browser gave up before their turn
+      if (q.B > 0) s.shed[server.id] = shedRate;
+    }
     s.backlog[server.id] = q.B;
     s.arriving[server.id] = lambda;
     s.capacity[server.id] = mu;
@@ -124,7 +142,9 @@ export function stepFlow(
 // How long a request arriving now would wait at `nodeId`, in simulated seconds
 export const waitAt = (f: FlowState, nodeId: string) => {
   const mu = f.capacity[nodeId];
-  return mu ? (f.backlog[nodeId] ?? 0) / mu : 0;
+  // a clearing line moves faster than μ: its front loses the served and the timed-out alike
+  const front = f.shed?.[nodeId] ? f.shed[nodeId] + (f.arriving[nodeId] ?? 0) : mu;
+  return front ? (f.backlog[nodeId] ?? 0) / front : 0;
 };
 
 // The crowd's totals, for the strip above the monitor

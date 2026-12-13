@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
-  Compass,
   RotateCcw,
   Scan,
   X,
@@ -484,6 +483,8 @@ export const CanvasWorkbench: React.FC = () => {
   const sentence = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
   const guideLine: GuideLine | null = run && activity ? { nodeId: activity.nodeId, pose: 'peek', text: sentence(activity.text) } : null;
   // after a request: its own card, so it is never mistaken for part of the system
+  const outcomeGoal = level.goals.find((g) => g.kind === 'outcome');
+  const wantStatus = outcomeGoal && outcomeGoal.kind === 'outcome' ? outcomeGoal.status : 200;
   const resultCard = !run && lastRun && guideOpen && !hintMode && !touring && !cleared ? lastRun.result : null;
 
   // ── goals ───────────────────────────────────────────────────────────────
@@ -726,8 +727,7 @@ export const CanvasWorkbench: React.FC = () => {
     <div className="wb" onMouseMove={handleMouseMove} onMouseUp={handleMouseUp} onMouseLeave={handleMouseUp}>
       <header className="wb-nav">
         <div className="wb-brand">
-          <Compass size={18} />
-          <span>Fullstack Odyssey</span>
+          <span>TodJod</span>
         </div>
 
         <nav className="wb-levels" aria-label="Levels">
@@ -972,7 +972,7 @@ export const CanvasWorkbench: React.FC = () => {
               </div>
             )}
             <div className="dock-group">
-              <span className="dock-label">Speed</span>
+              <span className="dock-label dock-speed-label">Speed</span>
               <div className="seg" role="group" aria-label="Speed">
                 {(['step', 'slow', 'normal'] as Speed[]).map((sp) => (
                   <button
@@ -1072,8 +1072,9 @@ export const CanvasWorkbench: React.FC = () => {
             <LevelCleared
               level={level}
               next={CANVAS_CURRICULUM[actIndex + 1]}
-              firstFail={summarize(outcomes.find((o) => o.status !== 200))}
-              win={summarize([...outcomes].reverse().find((o) => o.status === 200))}
+              // the result the level asked for: a 200 OK, or in Level 2 the timeout you were meant to cause
+              firstFail={wantStatus === 200 ? summarize(outcomes.find((o) => o.status !== 200)) : undefined}
+              win={summarize([...outcomes].reverse().find((o) => o.status === wantStatus))}
               onNext={() => setActIndex((i) => i + 1)}
               onStay={() => setCleared(0)}
             />

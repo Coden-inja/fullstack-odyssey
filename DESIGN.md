@@ -1,4 +1,4 @@
-# Fullstack Odyssey: design rules
+# TodJod: design rules
 
 Taste: a well-made tool, not a generated demo. Discipline through spacing, alignment and restraint.
 Fewer controls, short words, one way to do each thing.

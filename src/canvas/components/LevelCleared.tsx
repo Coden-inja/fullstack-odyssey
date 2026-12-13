@@ -56,7 +56,7 @@ export const LevelCleared: React.FC<LevelClearedProps> = ({ level, next, firstFa
                 </>
               )}
               <dt>{firstFail ? 'Now' : 'Raj got'}</dt>
-              <dd className="is-good">
+              <dd className={win.status === 200 ? 'is-good' : 'is-bad'}>
                 {fmtStatus(win.status)} · {fmtMs(win.latencyMs)}
                 {win.servedBy && <span className="cleared-by"> · from {win.servedBy}</span>}
               </dd>
