@@ -14,7 +14,8 @@ import { CanvasNode, CanvasWire, LevelMechanics } from '../types';
 import { cacheFor, dbRoutes, graph, instancesOf, reachableShards, trafficTargets } from './graph';
 
 export const TIMEOUT_S = 10; // the browser gives up after this many (simulated) seconds
-export const TIME_SCALE = 5; // simulated seconds per real second: the "×5" on the clock
+export const TIME_SCALE = 5;
+export const CACHE_TTL_S = 5; // avail:B2 is stored with EX 5 // simulated seconds per real second: the "×5" on the clock
 
 export interface FlowState {
   t: number; // simulated seconds since the level started
@@ -52,9 +53,11 @@ export function stepFlow(
 
   if (browserWire) s.link[browserWire.id] = rps;
 
-  // 1. servers
-  for (const server of backends) {
-    const lambda = inst ? (rps * instancesOf(server)) / inst : 0;
+  // 1. servers. A server that just lost its traffic (cable moved, wire cut) still works
+  // through the line it already has: those requests are inside it and don't vanish.
+  const servers = nodes.filter((n) => n.type === 'server' && (backends.includes(n) || (prev.backlog[n.id] ?? 0) > 0));
+  for (const server of servers) {
+    const lambda = inst && backends.includes(server) ? (rps * instancesOf(server)) / inst : 0;
     const mu = mech.serverCapacityRps * instancesOf(server);
     const q = queueStep(prev.backlog[server.id] ?? 0, lambda, mu, dt);
     s.backlog[server.id] = q.B;
@@ -74,10 +77,11 @@ export function stepFlow(
 
   // 2. what each server sends onwards, per finished request
   const dbLoad: Record<string, number> = {};
-  for (const server of backends) {
+  for (const server of servers) {
     const out = s.served[server.id];
     const cached = cacheFor(server, nodes, wires);
-    const reads = mech.readHeavy ? (cached ? out / 1000 : out) : out; // with a cache, only misses reach the database
+    // with a cache, only the miss after each expiry reaches the database: one count per TTL (5 s)
+    const reads = mech.readHeavy ? (cached ? Math.min(out, 1 / CACHE_TTL_S) : out) : out;
     for (const w of outWires(server.id)) {
       const t = byId.get(w.targetNodeId);
       if (!t) continue;
@@ -126,10 +130,11 @@ export const waitAt = (f: FlowState, nodeId: string) => {
 // The crowd's totals, for the strip above the monitor
 export function crowdTotals(f: FlowState, nodes: CanvasNode[], wires: CanvasWire[], rps: number) {
   const { backends } = trafficTargets(nodes, wires);
+  const busy = nodes.filter((n) => n.type === 'server' && !backends.includes(n) && (f.backlog[n.id] ?? 0) > 0);
   const sum = (rec: Record<string, number>, ids: string[]) => ids.reduce((a, id) => a + (rec[id] ?? 0), 0);
   const ids = backends.map((b) => b.id);
   const dbs = nodes.filter((n) => n.type === 'database').map((n) => n.id);
-  const waiting = sum(f.backlog, ids) + sum(f.backlog, dbs);
+  const waiting = sum(f.backlog, ids) + sum(f.backlog, busy.map((b) => b.id)) + sum(f.backlog, dbs);
   const gaveUp = Math.max(sum(f.gaveUp, ids), 0) + sum(f.gaveUp, dbs);
   const reached = backends.length > 0;
   return {

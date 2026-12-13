@@ -411,7 +411,7 @@
 }
 .canvas-node-wrapper {
   position: absolute;
-  cursor: move;
+  cursor: default;
 }
 .canvas-wires-layer {
   position: absolute;
@@ -575,10 +575,6 @@
   border-color: var(--text);
 }
 /* a card being dragged lifts: it is an object in your hand, not static content */
-.canvas-node-wrapper:active .nc,
-.canvas-node-wrapper:active .bm-bezel {
-  box-shadow: var(--float);
-}
 .nc.is-active {
   border-color: var(--accent);
   box-shadow: 0 0 0 1px var(--accent);
@@ -1362,12 +1358,19 @@
   left: var(--s4);
   bottom: var(--s4);
   z-index: 30;
-  width: min(320px, calc(50% - var(--s5)));
-  padding: var(--s3) var(--s4);
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s3);
+  width: min(360px, calc(50% - var(--s5)));
+  padding: var(--s3) var(--s4) var(--s3) var(--s3);
   border-radius: var(--r-md);
   background: var(--surface);
   box-shadow: var(--float);
   cursor: default;
+}
+.hint-card-body {
+  flex: 1;
+  min-width: 0;
 }
 .hint-card-head {
   display: flex;
@@ -1469,6 +1472,174 @@
   border-radius: var(--r-lg);
   background: var(--surface);
   box-shadow: var(--float);
+}
+
+/* level cleared: a card over the canvas only, so the sidebar stays readable */
+.cleared-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  padding: var(--s5);
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+}
+.cleared {
+  width: min(400px, 100%);
+  padding: var(--s5);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--float);
+  cursor: default;
+}
+.cleared-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+}
+.cleared-meta {
+  font-size: var(--fs-small);
+  font-weight: 600;
+  color: var(--success);
+}
+.cleared-title {
+  margin-top: var(--s1);
+  font-size: var(--fs-h2);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+}
+.cleared-section {
+  margin-top: var(--s5);
+}
+.cleared-h {
+  margin-bottom: var(--s2);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  color: var(--text-dim);
+}
+.cleared-run {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--s1) var(--s4);
+  font-variant-numeric: tabular-nums;
+}
+.cleared-run dt {
+  color: var(--text-dim);
+}
+.cleared-run dd {
+  font-family: var(--mono);
+  font-size: var(--fs-small);
+  line-height: 1.75;
+}
+.cleared-run .is-bad {
+  color: var(--danger);
+}
+.cleared-run .is-good {
+  font-weight: 600;
+  color: var(--success);
+}
+.cleared-by {
+  font-family: var(--font);
+  font-weight: 400;
+  color: var(--text-dim);
+}
+.cleared-next {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+}
+.cleared-next span {
+  color: var(--text-dim);
+}
+.cleared-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--s2);
+  margin-top: var(--s5);
+}
+
+/* the mascot: flat, token colours; one hop when it cheers (a celebration, asked for) */
+.mascot {
+  flex: none;
+}
+.mascot-body {
+  fill: var(--accent);
+}
+.mascot-arm {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+.mascot-slot {
+  stroke: var(--surface);
+  stroke-width: 2;
+  stroke-linecap: round;
+  opacity: 0.5;
+}
+.mascot-led {
+  fill: var(--surface);
+}
+.mascot-eye {
+  fill: var(--surface);
+}
+.mascot-mouth {
+  fill: none;
+  stroke: var(--surface);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+.mascot.is-cheer {
+  animation: mascot-hop 0.6s ease-out 2;
+}
+@keyframes mascot-hop {
+  0%, 100% { transform: translateY(0); }
+  40% { transform: translateY(-8px); }
+}
+
+/* first-visit tour: a ring around one thing, the mascot beside it */
+.tour {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+}
+.tour-ring {
+  position: fixed;
+  border: 2px solid var(--accent);
+  border-radius: var(--r-md);
+  box-shadow: 0 0 0 9999px color-mix(in srgb, var(--text) 28%, transparent);
+  pointer-events: none;
+  transition: left 0.2s, top 0.2s, width 0.2s, height 0.2s;
+}
+.tour-card {
+  position: fixed;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s3);
+  padding: var(--s4);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--float);
+}
+.tour-body {
+  flex: 1;
+  min-width: 0;
+}
+.tour-text {
+  line-height: 1.5;
+}
+.tour-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  margin-top: var(--s3);
+}
+.tour-count {
+  flex: 1;
+  font-size: var(--fs-small);
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
 }
 
 @media (max-width: 1280px) {

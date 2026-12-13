@@ -32,19 +32,29 @@ It was built on a local branch, `game/mithai`, that was never pushed, and the ma
 
 Base source: [give me 22 minutes, you'll never struggle with networking again](https://youtu.be/ejzVUectnc4) by Paolo Reyes.
 
-To do later: watch it, list what it covers in order, then find more sources the way Game 1 did (videos and articles per level). Story, setting and levels are not decided yet.
+How the research goes, in this order:
+1. Pull the transcript of the base video and read it end to end.
+2. Write down its flow: what it teaches first, what builds on what. That order is the spine of the levels.
+3. Then search for more good videos and articles for each step, the way Game 1 did.
+
+Story, setting and levels are not decided yet.
 
 ---
 
 ## Shared across all games
 
-### A mascot (idea)
+### The mascot (started December 2026)
 
 One animated character for the whole site, the same in every game. It acts out what the player is doing, so the system change has a moment you can see:
 - cuts a database into 2 or 4 pieces when you shard,
 - brings more server instances with a spell when you scale out,
-- celebrates when a level is cleared, in place of the old recap popup.
+- celebrates when a level is cleared, on the level-cleared card,
+- gives the hints: it sits in the hint card and speaks the step.
 
 Rules from DESIGN.md still apply: its motion has to show what is happening in the system (content), not decorate. It never covers the node it is acting on, and it can be switched off.
 
-Open questions: who the character is (a person, an animal, a little machine?), whether it speaks, and whether it is drawn as SVG or as a sprite sheet.
+Decided: no sound. It gives hints and celebrates. It is there so the site feels personal, the way a language-learning app's mascot makes daily practice feel friendly, but it is our own character, not a copy of anyone's.
+
+Now: a placeholder in `src/canvas/components/Mascot.tsx`, a small blue server box with a face (SVG, token colours, moods `idle` and `cheer`). It appears in the hint card and on the level-cleared card. Redraw that one file to change the character everywhere.
+
+Still open: the final character design and name, and the acting-out moments (cutting the database, the scaling spell).

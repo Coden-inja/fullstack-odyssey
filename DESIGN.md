@@ -88,7 +88,10 @@ Sizes: body 15 and 13; h1 24; h2 18; h3 15/600.
 
 - Dark mode and its toggle removed (rule 17: light only).
 - Zoom in / zoom out buttons removed: the wheel already zooms (one way to do each thing). Fit stays.
-- Completion: the in-canvas burst and ribbon are gone. The sidebar shows "Level cleared." and a Continue button, the stepper marks the level with a check, and "Next level" moves on. There is no popup.
+- Completion: the in-canvas burst and ribbon are gone. The sidebar shows "Level cleared." and a Continue button, the stepper marks the level with a check, and "Next level" moves on. 1.2 s after the 200 OK lands, a level-cleared card opens over the canvas only (the sidebar stays readable). It holds only what the sidebar does not: the mascot cheering, your first failed try next to the winning result (status and time), and the next level's title. Stay here or Next level; Escape and clicking outside close it.
+- The mascot (`Mascot.tsx`) is the one decorative exception to rule 15: it hops twice when it cheers. It also sits in the hint card. It makes no sound.
+- Cards on the canvas no longer drag. Each level places its nodes, and the lesson is the wiring, so moving cards had no purpose and could tangle the wires. The view still pans and zooms: on a small screen the graph is shrunk and you may need to read a card up close. Fit puts it back.
+- First visit: a five-step tour, with the mascot pointing at one thing at a time (Raj’s computer, Book, the cable jack, goals, Hint and Solve). Skip ends it; it never shows again (`odyssey_toured` in localStorage).
 - Berth buttons show the number only; the berth type is in the tooltip and on the Book button.
 - Level stories are split into one paragraph per beat (scene, why it breaks, fix, catch) with blank lines in `storyNarrative`; domain notation is wrapped in backticks and rendered in mono; the sentence that tells the player what to do moved to `tryThis`, shown beside the goals; naming a node in the story outlines it on the canvas. The words themselves are unchanged.
 - The browser's traffic-light dots and the monitor stand are gone. The dark bezel stays, so Raj's computer still reads as a computer.
@@ -110,6 +113,6 @@ Measured on the running app before the redesign: default view, level in progress
 ## Tried and rejected
 
 - **Quizzes** (the "Check yourself" button, the quiz modal, the quiz chip in the sidebar and the quiz data in the curriculum). Removed completely at the user's request.
-- **Level-complete popup** (the recap modal). It repeated the sidebar (goals, words, fact) in a less organised way. Removed; a site mascot will celebrate instead (see GAMES.md).
+- **The old level-complete popup** (goals, new words, a fact). It repeated the sidebar. Replaced by the level-cleared card below.
 - **Add buttons in the dock** (Add server, cache, queue and so on). No level needed them: each level already places its nodes. Removed.
 - **Trace at bottom-left.** It always sat over Raj's computer. Moved to the right.

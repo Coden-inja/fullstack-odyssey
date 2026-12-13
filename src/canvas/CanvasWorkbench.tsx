@@ -18,7 +18,7 @@ import {
 import { CanvasNode, CanvasWire, ClientAction, LevelGoal, NodeType, SolutionStep, WirePacket } from './types';
 import { CANVAS_CURRICULUM } from './data/curriculum';
 import { CONCEPTS, conceptById, conceptsUpTo } from './data/concepts';
-import { Hop, SimResult, deriveMetrics, simulateRequest } from './sim/engine';
+import { Hop, SimResult, deriveMetrics, simulateRequest, trafficTargets } from './sim/engine';
 import { FlowState, TIME_SCALE, TIMEOUT_S, crowdTotals, emptyFlow, stepFlow } from './sim/flow';
 import { BERTHS_TAKEN, PERSONA, TRIP, inr } from './data/story';
 import { validateSystemWire } from './utils/wireValidation';
@@ -31,6 +31,16 @@ import { NodeInspector } from './components/NodeInspector';
 import { GuidedHandHint, ScreenPoint } from './components/GuidedHandHint';
 import { RequestTrace } from './components/RequestTrace';
 import { ConceptText, StoryText } from './components/ConceptText';
+import { LevelCleared, RunSummary } from './components/LevelCleared';
+import { Tour, TourStep } from './components/Tour';
+
+const TOUR: TourStep[] = [
+  { target: '.bm-bezel', text: 'This is Raj’s computer. He’s trying to book a Tatkal train ticket at 10 AM, along with lakhs of other people.' },
+  { target: '.bm-cta', text: 'Press Book to send his request. You’ll watch it travel, one step at a time.' },
+  { target: '.bm-jack', text: 'Requests travel along cables. Drag from a round dot to another card to connect them.' },
+  { target: '[data-tour="goals"]', text: 'Each level has a few goals. They tick off as you reach them.' },
+  { target: '.goal-actions', text: 'Stuck? Hint shows the next step. Solve does it for you.' }
+];
 
 // Dev-only: every string of level N is checked for words introduced after level N
 if ((import.meta as any).env?.DEV) {
@@ -125,7 +135,7 @@ export const CanvasWorkbench: React.FC = () => {
   const [now, setNow] = useState(() => performance.now());
   const [queue, setQueue] = useState<QueueState>({ depth: 0, sent: 0, working: false });
   const [passed, setPassed] = useState<number[]>(() => store.get('odyssey_passed', []));
-  const [cleared, setCleared] = useState(0); // >0: show the in-canvas burst + ribbon (value = key)
+  const [cleared, setCleared] = useState(0); // >0: show the level-cleared card
   const [hintMode, setHintMode] = useState<'hint' | 'autosolve' | null>(null);
   const [speed, setSpeed] = useState<Speed>(() => store.get('odyssey_speed', 'slow'));
   const [justConnected, setJustConnected] = useState<string | null>(null);
@@ -135,6 +145,11 @@ export const CanvasWorkbench: React.FC = () => {
   const [flow, setFlow] = useState<FlowState>(emptyFlow);
   const [crowd, setCrowd] = useState<CrowdView>({ avatars: [], arriving: 0, waiting: 0, booked: 0, gaveUp: 0 });
   const [fitNonce, setFitNonce] = useState(0);
+  const [touring, setTouring] = useState(() => !store.get('odyssey_toured', false));
+  const endTour = useCallback(() => {
+    store.set('odyssey_toured', true);
+    setTouring(false);
+  }, []);
 
   const canvasRef = useRef<HTMLDivElement>(null);
   const planeRef = useRef<HTMLDivElement>(null);
@@ -205,8 +220,16 @@ export const CanvasWorkbench: React.FC = () => {
 
       // Faces: each one is a share of the traffic, living through what a new arrival would get right now
       const totals = crowdTotals(next, L.nodes, L.wires, L.rps);
-      const probe = simulateRequest({ nodes: L.nodes, wires: L.wires, flow: next, mechanics: L.mech, action: 'buy', berth: '1', rrCursor: L.rr, warmCaches: L.warmCaches });
-      const hardFail = probe.status === 0 || probe.status === 500 || probe.status === 502;
+      // Try one booking on every server the balancer can pick: if some of them fail (no database,
+      // session not found, refused connection), that share of the crowd fails too, not all or nothing.
+      const picks = Math.max(1, trafficTargets(L.nodes, L.wires).backends.length);
+      let fails = 0;
+      for (let k = 0; k < picks; k++) {
+        const p = simulateRequest({ nodes: L.nodes, wires: L.wires, flow: next, mechanics: L.mech, action: 'buy', berth: '1', rrCursor: L.rr + k, warmCaches: L.warmCaches });
+        if ([0, 401, 500, 502].includes(p.status)) fails++;
+      }
+      const failShare = fails / picks;
+      const hardFail = failShare === 1;
       const want = L.rps <= 1 ? 0 : Math.min(36, Math.ceil(L.rps / 15));
       const av = avatarsRef.current;
       while (av.length < want) av.push({ s: 'idle', until: next.t + Math.random() * 2 });
@@ -214,7 +237,7 @@ export const CanvasWorkbench: React.FC = () => {
       for (const a of av) {
         if (next.t < a.until) continue;
         if (a.s === 'idle') {
-          if (hardFail) {
+          if (Math.random() < failShare) {
             a.s = 'error';
             a.until = next.t + 3;
           } else {
@@ -234,8 +257,8 @@ export const CanvasWorkbench: React.FC = () => {
         avatars: av.map((a) => a.s),
         arriving: totals.arriving,
         waiting: totals.waiting,
-        booked: hardFail ? 0 : totals.booked,
-        gaveUp: hardFail ? L.rps : totals.gaveUp
+        booked: hardFail ? 0 : totals.booked * (1 - failShare),
+        gaveUp: hardFail ? L.rps : Math.min(L.rps, totals.gaveUp + L.rps * failShare)
       });
     }, TICK_S * 1000);
     return () => clearInterval(t);
@@ -471,6 +494,8 @@ export const CanvasWorkbench: React.FC = () => {
         );
     }
   };
+  const summarize = (o?: Outcome): RunSummary | undefined =>
+    o && { status: o.status, latencyMs: o.latencyMs, servedBy: o.servedBy && nodes.find((n) => n.id === o.servedBy)?.title };
   const goalStates = level.goals.map(goalDone);
   const doneCount = goalStates.filter(Boolean).length;
   const isComplete = doneCount === level.goals.length;
@@ -495,8 +520,8 @@ export const CanvasWorkbench: React.FC = () => {
         store.set('odyssey_passed', next);
         return next;
       });
-      // no modal here: let the player read the 200 OK and the trace they just earned
-      setCleared(Date.now());
+      // a short beat first, so the player sees the 200 OK land before the card opens
+      later(() => setCleared(Date.now()), 1200);
     }
     if (!isComplete) wasComplete.current = false;
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -571,20 +596,14 @@ export const CanvasWorkbench: React.FC = () => {
     connect(from, to);
   };
 
-  // ── pan / drag ──────────────────────────────────────────────────────────
+  // ── pan ─────────────────────────────────────────────────────────────────
+  // Nodes stay where the level puts them: the lesson is the wiring, not the layout.
+  // The view can still pan and zoom, to read a card up close on a small screen.
   const panning = useRef<{ x: number; y: number } | null>(null);
-  const dragging = useRef<{ id: string; mouseX: number; mouseY: number; nodeX: number; nodeY: number } | null>(null);
 
   const handleMouseMove = (e: React.MouseEvent) => {
     if (panning.current) {
       setPan({ x: e.clientX - panning.current.x, y: e.clientY - panning.current.y });
-      return;
-    }
-    const d = dragging.current;
-    if (d) {
-      const x = Math.round((d.nodeX + (e.clientX - d.mouseX) / zoom) / 10) * 10;
-      const y = Math.round((d.nodeY + (e.clientY - d.mouseY) / zoom) / 10) * 10;
-      setNodes((prev) => prev.map((n) => (n.id === d.id ? { ...n, position: { x, y } } : n)));
       return;
     }
     if (pendingWire) {
@@ -595,7 +614,6 @@ export const CanvasWorkbench: React.FC = () => {
 
   const handleMouseUp = () => {
     panning.current = null;
-    dragging.current = null;
     if (pendingWire) setPendingWire(null); // released on empty canvas: cancel quietly
   };
 
@@ -735,7 +753,7 @@ export const CanvasWorkbench: React.FC = () => {
             <ConceptText text={level.inOneLine} level={level.levelNumber} newIds={level.introduces} />
           </p>
 
-          <section className="side-section">
+          <section className="side-section" data-tour="goals">
             <h2 className="side-h">
               Goals
               <span className="side-count">
@@ -890,10 +908,7 @@ export const CanvasWorkbench: React.FC = () => {
                 key={node.id}
                 className="canvas-node-wrapper"
                 style={{ left: node.position.x, top: node.position.y }}
-                onMouseDown={(e) => {
-                  e.stopPropagation();
-                  dragging.current = { id: node.id, mouseX: e.clientX, mouseY: e.clientY, nodeX: node.position.x, nodeY: node.position.y };
-                }}
+                onMouseDown={(e) => e.stopPropagation()}
               >
                 {node.type === 'browser' ? (
                   <BrowserMonitor
@@ -1021,6 +1036,18 @@ export const CanvasWorkbench: React.FC = () => {
           )}
 
           <NodeInspector node={codeNode} source={codeSource} onClose={() => setCodeNodeId(null)} />
+          {touring && <Tour steps={TOUR} onDone={endTour} />}
+
+          {cleared > 0 && isComplete && (
+            <LevelCleared
+              level={level}
+              next={CANVAS_CURRICULUM[actIndex + 1]}
+              firstFail={summarize(outcomes.find((o) => o.status !== 200))}
+              win={summarize([...outcomes].reverse().find((o) => o.status === 200))}
+              onNext={() => setActIndex((i) => i + 1)}
+              onStay={() => setCleared(0)}
+            />
+          )}
         </main>
       </div>
     </div>

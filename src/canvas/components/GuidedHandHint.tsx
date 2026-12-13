@@ -1,6 +1,7 @@
-import React, { useEffect, useRef } from 'react';
-import { X, Wand2, Lightbulb, CheckCircle2 } from 'lucide-react';
-import { SolutionStep } from '../types';
+import React, { useEffect, useRef } from "react";
+import { X, Wand2, Lightbulb, CheckCircle2 } from "lucide-react";
+import { SolutionStep } from "../types";
+import { Mascot } from "./Mascot";
 
 export interface ScreenPoint {
   x: number;
@@ -9,9 +10,11 @@ export interface ScreenPoint {
 
 interface GuidedHandHintProps {
   steps: SolutionStep[];
-  mode: 'hint' | 'autosolve';
+  mode: "hint" | "autosolve";
   isDone: (step: SolutionStep) => boolean;
-  locate: (step: SolutionStep) => { from: ScreenPoint; to?: ScreenPoint } | null; // viewport-relative px
+  locate: (
+    step: SolutionStep,
+  ) => { from: ScreenPoint; to?: ScreenPoint } | null; // viewport-relative px
   busy: boolean; // a request is still being animated
   levelComplete: boolean;
   onApplyStep: (step: SolutionStep) => void;
@@ -28,7 +31,7 @@ export const GuidedHandHint: React.FC<GuidedHandHintProps> = ({
   busy,
   levelComplete,
   onApplyStep,
-  onClose
+  onClose,
 }) => {
   const currentIdx = steps.findIndex((s) => !isDone(s));
   const current = currentIdx >= 0 ? steps[currentIdx] : null;
@@ -36,10 +39,10 @@ export const GuidedHandHint: React.FC<GuidedHandHintProps> = ({
   const clicks = useRef(0);
 
   useEffect(() => {
-    if (mode !== 'autosolve' || !current || busy || levelComplete) return;
-    if (current.kind === 'click' && clicks.current >= 4) return; // never loop forever
+    if (mode !== "autosolve" || !current || busy || levelComplete) return;
+    if (current.kind === "click" && clicks.current >= 4) return; // never loop forever
     const t = setTimeout(() => {
-      if (current.kind === 'click') clicks.current += 1;
+      if (current.kind === "click") clicks.current += 1;
       onApplyStep(current);
     }, 1100);
     return () => clearTimeout(t);
@@ -59,13 +62,13 @@ export const GuidedHandHint: React.FC<GuidedHandHintProps> = ({
             </svg>
           )}
           <div
-            className={`hint-hand ${spot.to ? 'is-drag' : 'is-tap'}`}
+            className={`hint-hand ${spot.to ? "is-drag" : "is-tap"}`}
             style={
               {
-                '--fx': `${spot.from.x}px`,
-                '--fy': `${spot.from.y}px`,
-                '--tx': `${(spot.to ?? spot.from).x}px`,
-                '--ty': `${(spot.to ?? spot.from).y}px`
+                "--fx": `${spot.from.x}px`,
+                "--fy": `${spot.from.y}px`,
+                "--tx": `${(spot.to ?? spot.from).x}px`,
+                "--ty": `${(spot.to ?? spot.from).y}px`,
               } as React.CSSProperties
             }
           >
@@ -82,29 +85,48 @@ export const GuidedHandHint: React.FC<GuidedHandHintProps> = ({
       )}
 
       <div className="hint-card" onMouseDown={(e) => e.stopPropagation()}>
-        <div className="hint-card-head">
-          {mode === 'autosolve' ? <Wand2 size={16} /> : <Lightbulb size={16} />}
-          <span>
-            {finished ? 'Done' : mode === 'autosolve' ? `Solving ${currentIdx + 1} of ${steps.length}` : `Step ${currentIdx + 1} of ${steps.length}`}
-          </span>
-          <button className="icon-btn icon-btn-sm" onClick={onClose} title="Close">
-            <X size={16} />
-          </button>
-        </div>
-        <p className="hint-card-text">
-          {finished ? (
-            <>
-              <CheckCircle2 size={16} /> Every step is done.
-            </>
-          ) : (
-            current!.text
+        <Mascot mood={finished ? "cheer" : "idle"} size={40} />
+        <div className="hint-card-body">
+          <div className="hint-card-head">
+            {mode === "autosolve" ? (
+              <Wand2 size={16} />
+            ) : (
+              <Lightbulb size={16} />
+            )}
+            <span>
+              {finished
+                ? "Done"
+                : mode === "autosolve"
+                  ? `Solving ${currentIdx + 1} of ${steps.length}`
+                  : `Step ${currentIdx + 1} of ${steps.length}`}
+            </span>
+            <button
+              className="icon-btn icon-btn-sm"
+              onClick={onClose}
+              title="Close"
+            >
+              <X size={16} />
+            </button>
+          </div>
+          <p className="hint-card-text">
+            {finished ? (
+              <>
+                <CheckCircle2 size={16} /> Every step is done.
+              </>
+            ) : (
+              current!.text
+            )}
+          </p>
+          {!finished && mode === "hint" && (
+            <button
+              className="btn btn-sm"
+              disabled={busy}
+              onClick={() => onApplyStep(current!)}
+            >
+              Do it
+            </button>
           )}
-        </p>
-        {!finished && mode === 'hint' && (
-          <button className="btn btn-sm" disabled={busy} onClick={() => onApplyStep(current!)}>
-            Do it
-          </button>
-        )}
+        </div>
       </div>
     </>
   );
