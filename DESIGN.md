@@ -13,7 +13,7 @@ Strip the chrome, not the content. Attention, from first to last:
 1. The canvas and what happens on it (nodes, wires, travelling requests).
 2. The current goal and next step.
 3. The controls the player needs right now.
-4. Everything else (nav, sources, glossary).
+4. Everything else (nav, glossary).
 
 Selected, active, being dragged, wiring in progress, error and success must be unmistakable: a 2px ring, a fill or a 3px stroke, never a faint tint. If a rule below would make one of these harder to see, the rule loses.
 
@@ -56,7 +56,7 @@ Sizes: body 15 and 13; h1 24; h2 18; h3 15/600.
 9. No gradients, no glows, no emoji, no UPPERCASE letter-spaced eyebrows, no pill badges, no pastel bento tints, no hover lift or shadow on content.
 10. Type: one text family. Two body sizes, 15 and 13, plus one size per heading level. Hierarchy from size and weight, not colour. Headings tightened −0.01 to −0.02em.
 11. Labels and tooltips are 1–2 words. No cheerful copy.
-12. Every control earns its place. Rarely used things (sources, the full glossary) go behind a disclosure. One way to do each thing.
+12. Every control earns its place. Rarely used things (the full glossary) go behind a disclosure. One way to do each thing.
 
 ### Surfaces
 13. Sidebar, nav and dock are calm flat panels with a 1px hairline. Only things that float over the canvas (dock, modal, toast, inspector, trace, hint) get a shadow, and they share one soft shadow.
@@ -74,7 +74,7 @@ Sizes: body 15 and 13; h1 24; h2 18; h3 15/600.
 - **Teaching content is not UI copy.** Rule 11 covers buttons, tooltips and labels. Story text, concept text, definitions and explanations in `src/canvas/data/*` are not shortened or rewritten.
 - **Colours that encode meaning stay distinct** (status tones, seat states, node types, packet kinds, new-concept highlights). They have their own tokens and are never folded into grey or the accent.
 - **Functional motion stays:** the hint hand acting out a step, packets on wires, crowd dots, the queue draining, the SMS arriving, loading spinners, and the goal `is-flash` highlight (now a fade, no bounce).
-- **Learning aids stay visible:** goals, Hint and Solve, and the current step are never behind a disclosure. Only sources and the full glossary are.
+- **Learning aids stay visible:** goals, Hint and Solve, and the current step are never behind a disclosure. Only the full glossary is.
 - **Interactive objects may lift:** a card being dragged gets the floating shadow; a hovered card darkens its outline.
 
 ## Canvas constraints
@@ -88,13 +88,15 @@ Sizes: body 15 and 13; h1 24; h2 18; h3 15/600.
 
 - Dark mode and its toggle removed (rule 17: light only).
 - Zoom in / zoom out buttons removed: the wheel already zooms (one way to do each thing). Fit stays.
-- Completion: the in-canvas burst and ribbon are gone. The sidebar shows "Level cleared." and a Continue button, the stepper marks the level with a check, and "Next level" moves on. 1.2 s after the 200 OK lands, a level-cleared card opens over the canvas only (the sidebar stays readable). It holds only what the sidebar does not: the mascot cheering, your first failed try next to the winning result (status and time), and the next level's title. Stay here or Next level; Escape and clicking outside close it.
+- Completion: the in-canvas burst and ribbon are gone. The sidebar shows "Level cleared." and Next level, and the stepper marks the level with a check. 1.2 s after the winning response lands, a full page opens between the levels (`LevelCleared.tsx`, on `--bg`): the mascot cheering, the first failed try next to the winning result, "You can now explain" and "Where you'll meet it" (from `data/journey.ts`), Bukesh's ticket filling up by one more level (after 0.7 s), and the next level's title. Stay on this level or Next level; Escape stays. After the last level the button is "See your ticket".
+- Progress is Bukesh's ticket (`Ticket.tsx`). Before Restart sits a small ticket outline (`LiquidTicket`) that fills with liquid from left to right, one eighth per level cleared: accent while filling, `--success` when full. No number on it; the tooltip says how many levels are done. The wave on the liquid's edge moves only while it rises after a level is cleared (1.6 s), never at rest, and not at all with reduced motion. The same ticket, twice the size, fills from the old level to the new one on the page between levels. Clicking it opens the ticket, laid out like a real reservation slip: brand and PNR (made once, kept in localStorage); the route from Indore to Mumbai as a line with one stop per level, done stops filled with the accent; train, class and quota; a passenger row with Booking status (WL 8) and Current status; a dashed tear line; and "Built so far", a plain checklist. Once every level is cleared it becomes the golden ticket (`GoldenTicket`): the same outline, notches and perforation as the top-bar ticket, as wide as the screen allows. In the finale the liquid fills the last level, the ticket turns to gold, a shine runs across it (then every 6 s), and the booking is printed on it in dark gold ink: Confirmed, Bukesh, Indore → Mumbai, the train, the berth on the stub, the PNR, and "Booked by" with the player's name if they type one. Above it one line, "Bukesh is going to Mumbai."; below it the name field, Download (a PNG of the golden ticket) and Share. The chip opens the same golden ticket afterwards, without the fill. Gold, its gradient and the shine are an exception to rule 9, asked for by the user, and live only here.
+- Sources are not shown in the game. They are kept for reference in `src/canvas/data/sources.ts`, which nothing imports and git ignores.
 - The mascot is a sandwich seen from above (bread, lettuce, filling: the layers of a stack). It is for the whole site, not one game. Five still poses cut from one AI-generated sheet: peek, explain, confused, congrats, hint (`src/canvas/assets/mascot/`, drawn by `Mascot.tsx`). No sound, and no idle animation.
 - While a request runs, the mascot peeks over the top edge of whichever card is working, hands on the edge, and says one short line above it (`MascotGuide.tsx`). It replaces the old activity bubbles on cards. When the work moves on, it ducks behind that card (a small lift, then down, 0.2 s) and pops up behind the next one (rises, overshoots about 14% of its height, settles, 0.34 s). The card's top edge clips it, so it really comes from behind the card. With reduced motion it simply appears. Its size follows the canvas zoom. The bubble takes whichever spot around it covers the fewest cards and panels.
 - This pop-up is the one decorative motion we keep (an exception to rule 16), because it also shows where the request is.
 - After a request, a result card at bottom-left holds the mascot (congrats or confused, 96px), the status and time, and one plain sentence on what happened. Explanations live there and in the mascot's lines, never on Bukesh's screen.
 - Cards on the canvas no longer drag. Each level places its nodes, and the lesson is the wiring, so moving cards had no purpose and could tangle the wires. The view still pans and zooms: on a small screen the graph is shrunk and you may need to read a card up close. Fit puts it back.
-- First visit: a five-step tour, with the mascot pointing at one thing at a time (Bukesh’s computer, Book, the cable jack, goals, Hint and Solve). Skip ends it; it never shows again (`odyssey_toured` in localStorage).
+- First visit: the problem types itself out on a full light page (`Intro.tsx`): "9:59 AM.", who Bukesh is, lakhs pressing Book at 10:00, one server, then "Keep it alive. Break it first, then fix it." About 35 characters a second with a beat between lines; the caret marks where the typing is. Any key or click finishes it at once; with reduced motion it is all there from the start. Start Level 1 then shows with the mascot. It replaced the five-step control tour (the sidebar's Try this, Hint and Solve already teach the controls). Seen once (`odyssey_toured`).
 - The seat map is the inside of a train coach from above: per bay, two facing benches of lower, middle and upper berths from the window to the aisle, and the two side berths across the aisle. Each seat shows its number and type letter (L, M, U, SL, SU), so the player sees window, aisle or middle before booking. It is taller than wide, which fits many berths in little width.
 - Level stories are split into one paragraph per beat (scene, why it breaks, fix, catch) with blank lines in `storyNarrative`; domain notation is wrapped in backticks and rendered in mono; the sentence that tells the player what to do moved to `tryThis`, shown beside the goals; naming a node in the story outlines it on the canvas. The words themselves are unchanged.
 - Bukesh's computer is a desktop monitor, about 16:10 (460px wide), with a stand. Inside, a real browser: one bar with back, forward, reload (a spinner while loading), the address and window buttons. The page is only what the booking site would show: the coach map, the train, the berth and fare, Book now, and under it the site's own short message ("Booking confirmed…", "No internet…"). No DevTools, no explanations. The message slot is always reserved, so the screen never changes size.
@@ -131,4 +133,7 @@ Measured on the running app before the redesign: default view, level in progress
 - **The robot mascot** (a blue server box with a face). It looked robotic and tied the mascot to servers. **Hand-drawn SVG sandwiches** also looked wrong; the poses are AI-generated images instead.
 - **A hopping mascot.** Replaced by still poses plus the peek motion.
 - **Site names:** Fullstack Odyssey, Web Rasoi (a kitchen metaphor every game would have had to fit), Chaipi, Jhaank, Sab OK, Stackwala and others. TodJod won because it names the method.
+- **The first ticket design.** A blue header band and blue pill chips for the levels (accent as decoration, pill badges), a weight-900 status at 32px, a rotating CONFIRMED stamp that bounced in, the mascot in its footer, and a dark full-screen intro with off-scale type. All broke the rules above; rebuilt as the reservation slip.
+- **A waitlist number as the top-bar progress** (WL 8, WL 7…). The progress should be seen, not read: replaced by the ticket filling with liquid.
+- **The five-step tour** (a ring around one control at a time). Replaced by the typed intro.
 - **Logos:** the peeking sandwich over the word or over a card, Tod and Jod as two wired cards, and icons where the sandwich peeks over a blank card (it peeked at nothing).

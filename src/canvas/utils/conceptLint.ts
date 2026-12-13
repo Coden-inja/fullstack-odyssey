@@ -29,7 +29,7 @@ export function findForwardReferences(text: string, level: number): ForwardRefer
   return found;
 }
 
-// Every human-readable string a level shows: prose, goals, hints, sources, node titles
+// Every human-readable string a level shows: prose, goals, hints, node titles
 export function levelStrings(level: LevelDefinition): string[] {
   return [
     level.title,
@@ -40,7 +40,6 @@ export function levelStrings(level: LevelDefinition): string[] {
     level.hiddenNote ?? '',
     ...level.goals.map((g) => g.label),
     ...level.solution.map((s) => s.text),
-    ...level.sources.map((s) => `${s.name} ${s.title}`),
     ...level.facts,
     ...level.initialNodes.map((n) => n.title)
   ];

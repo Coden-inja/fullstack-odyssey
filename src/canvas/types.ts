@@ -89,12 +89,6 @@ export type SolutionStep =
   | { kind: 'traffic'; rps: number; text: string }
   | { kind: 'click'; action: ClientAction; text: string };
 
-export interface SourceRef {
-  name: string;
-  title: string;
-  url?: string;
-}
-
 export interface LevelDefinition {
   id: string;
   levelNumber: number;
@@ -112,7 +106,6 @@ export interface LevelDefinition {
   mechanics: LevelMechanics;
   goals: LevelGoal[];
   solution: SolutionStep[];
-  sources: SourceRef[];
   tryThis?: string; // the one thing to do first, shown beside the goals (kept out of the story)
   facts: string[]; // true one-liners from computing history, shown between lessons
 }

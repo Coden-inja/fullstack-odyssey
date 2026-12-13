@@ -7,7 +7,6 @@ import { PERSONA } from './story';
 // this level or an earlier one introduced (checked by utils/conceptLint.ts).
 // The setting (who, which train, which site) lives in data/story.ts.
 
-const yt = (id: string) => `https://www.youtube.com/watch?v=${id}`;
 const CAP = 250;
 const G = PERSONA.name;
 
@@ -40,11 +39,6 @@ export const CANVAS_CURRICULUM: LevelDefinition[] = [
       { kind: 'wire', from: 'node-browser', to: 'node-server-1', text: 'Drag from the round jack on the monitor’s right edge and drop on Server 1.' },
       { kind: 'wire', from: 'node-server-1', to: 'node-db-primary', text: 'Drag from Server 1’s right dot and drop on PostgreSQL.' },
       { kind: 'click', action: 'buy', text: `Press Book on ${G}’s screen and follow the request hop by hop.` }
-    ],
-    sources: [
-      { name: 'backendengineer.in', title: 'What is a Server, Really?', url: 'https://www.backendengineer.in/topics/what-is-a-server' },
-      { name: 'allahabadi.dev', title: 'Request-Response pattern', url: 'https://allahabadi.dev/backend-system-design/patterns/request-response/' },
-      { name: 'JavaScript Mastery', title: 'How Senior Engineers Actually Think About System Design & Architecture', url: yt('EaXHfuHRWwg') }
     ],
     facts: [
       'India got public internet on 15 August 1995, when VSNL opened dial-up access to everyone.',
@@ -79,10 +73,6 @@ export const CANVAS_CURRICULUM: LevelDefinition[] = [
     solution: [
       { kind: 'traffic', rps: 450, text: 'Drag the traffic slider above 400 requests per second and watch the line in front of Server 1 grow.' },
       { kind: 'click', action: 'buy', text: `Press Book and watch ${G}’s place in line.` }
-    ],
-    sources: [
-      { name: 'backendengineer.in', title: 'Latency vs Throughput: The Tradeoff Nobody Names', url: 'https://www.backendengineer.in/topics/latency-vs-throughput' },
-      { name: 'allahabadi.dev', title: 'Why slow is worse than dead', url: 'https://allahabadi.dev/backend-system-design/patterns/request-response/' }
     ],
     facts: [
       'The Tatkal scheme for last-minute train bookings began in 1997. Since 2015, AC Tatkal opens at 10:00 AM and non-AC at 11:00 AM.',
@@ -124,10 +114,6 @@ export const CANVAS_CURRICULUM: LevelDefinition[] = [
       { kind: 'wire', from: 'node-balancer', to: 'node-server-2', text: 'Drag from the load balancer’s right dot to Server 2.' },
       { kind: 'wire', from: 'node-server-2', to: 'node-db-primary', text: 'Drag from Server 2’s right dot to PostgreSQL.' },
       { kind: 'click', action: 'buy', text: 'Press Book. If Server 1 is still clearing its old line, the next press goes to Server 2.' }
-    ],
-    sources: [
-      { name: 'ByteByteGo', title: 'Top 6 Load Balancing Algorithms Every Developer Should Know', url: yt('dBmxNsS3BGE') },
-      { name: 'JavaScript Mastery', title: 'How Senior Engineers Actually Think About System Design & Architecture', url: yt('EaXHfuHRWwg') }
     ],
     facts: [
       'In October 2014 Flipkart’s first Big Billion Day sale buckled under the traffic, and its founders emailed every customer an apology the next day.',
@@ -172,10 +158,6 @@ export const CANVAS_CURRICULUM: LevelDefinition[] = [
       { kind: 'wire', from: 'node-server-2', to: 'node-redis', text: 'Drag from Server 2’s right dot to Redis, so it can look sessions up there.' },
       { kind: 'click', action: 'buy', text: 'Press Book twice: round-robin sends one of them to Server 2.' }
     ],
-    sources: [
-      { name: 'The Twelve-Factor App', title: 'VI. Processes: execute the app as one or more stateless processes', url: 'https://12factor.net/processes' },
-      { name: 'JavaScript Mastery', title: 'How Senior Engineers Actually Think About System Design & Architecture', url: yt('EaXHfuHRWwg') }
-    ],
     facts: [
       'Hotmail, one of the first free web email services, was co-founded in 1996 by Sabeer Bhatia, who grew up in Bengaluru.',
       'Cookies were invented in 1994 by Lou Montulli at Netscape, so an online shopping cart could remember what you’d put in it.'
@@ -216,11 +198,6 @@ export const CANVAS_CURRICULUM: LevelDefinition[] = [
       { kind: 'unwire', from: 'node-fleet', to: 'node-db-primary', text: 'Hover the direct fleet → PostgreSQL wire and click the ✕ in its middle.' },
       { kind: 'click', action: 'buy', text: 'Press Book: the query now borrows one of PgBouncer’s connections.' }
     ],
-    sources: [
-      { name: 'Hussein Nasser', title: 'Connection Pooling in PostgreSQL with NodeJS (Performance Numbers)', url: yt('GTeCtIoV2Tw') },
-      { name: 'Arjay McCandless', title: 'What is Connection Pooling?', url: yt('qIS5lNj1b5w') },
-      { name: 'PostgreSQL docs', title: 'Connections and Authentication: max_connections', url: 'https://www.postgresql.org/docs/current/runtime-config-connection.html' }
-    ],
     facts: [
       'C-DOT, set up in 1984 under Sam Pitroda, built the digital telephone exchanges that took phone lines to small-town India.',
       'PostgreSQL grew out of POSTGRES, a research project Michael Stonebraker started at UC Berkeley in 1986.'
@@ -260,10 +237,6 @@ export const CANVAS_CURRICULUM: LevelDefinition[] = [
       { kind: 'click', action: 'browse', text: `Press Refresh next to availability on ${G}’s screen. The first time is a miss; press it again for a hit.` },
       { kind: 'click', action: 'buy', text: 'Press Book: PostgreSQL has room for bookings again.' }
     ],
-    sources: [
-      { name: 'Hello Interview', title: '4 Ways to Fix Cache Stampede', url: yt('MPFkGLZGe9M') },
-      { name: 'Yash Mantri', title: 'Cache Stampede and How to Prevent It', url: yt('WGiHw5Ioi1g') }
-    ],
     facts: [
       'When Coldplay’s India concert tickets went on sale in September 2024, more than a crore people reportedly waited in line online at the same moment.',
       'Memcached, the cache much of the early web leaned on, was written by Brad Fitzpatrick in 2003 for LiveJournal.'
@@ -300,10 +273,6 @@ export const CANVAS_CURRICULUM: LevelDefinition[] = [
     solution: [
       { kind: 'wire', from: 'node-fleet', to: 'node-queue', text: 'Drag from the fleet’s right dot to the job queue.' },
       { kind: 'click', action: 'buy', text: 'Press Book: the answer comes back right away, and the e-ticket lands a moment later.' }
-    ],
-    sources: [
-      { name: 'allahabadi.dev', title: 'Request-Response: the test that actually works', url: 'https://allahabadi.dev/backend-system-design/patterns/request-response/' },
-      { name: 'ByteByteGo', title: 'Kafka Basics & Message Queue Architecture', url: yt('Bc6oyURRIxQ') }
     ],
     facts: [
       'UPI went live in 2016. By August 2023 it was handling more than 1,000 crore payments a month.',
@@ -343,10 +312,6 @@ export const CANVAS_CURRICULUM: LevelDefinition[] = [
       { kind: 'wire', from: 'node-fleet', to: 'node-shard-b', text: 'Drag from the fleet’s right dot to Shard B. With two shards each still holds 10.5 crore rows.' },
       { kind: 'wire', from: 'node-fleet', to: 'node-shard-c', text: 'Drag from the fleet’s right dot to Shard C: 7 crore rows each.' },
       { kind: 'click', action: 'buy', text: 'Press Book and watch 42 % 3 pick Shard A.' }
-    ],
-    sources: [
-      { name: 'Gaurav Sen', title: 'What is DATABASE SHARDING?', url: yt('5faMjKuB9bc') },
-      { name: 'ByteByteGo', title: 'Consistent Hashing | Algorithms You Should Know #1', url: yt('UF9Iqmg94tk') }
     ],
     facts: [
       'PARAM 8000, India’s first supercomputer, was built by C-DAC in 1991 after India was refused the import of a Cray.',

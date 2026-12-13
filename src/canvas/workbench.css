@@ -391,7 +391,6 @@
 .disclosure[open] summary svg {
   transform: rotate(180deg);
 }
-.source-list,
 .glossary {
   display: flex;
   flex-direction: column;
@@ -400,15 +399,6 @@
   font-size: var(--fs-small);
   line-height: 1.5;
   list-style: none;
-}
-.source-list a {
-  color: var(--text);
-  text-decoration: underline;
-  text-decoration-color: var(--line);
-  text-underline-offset: 4px;
-}
-.source-list a:hover {
-  text-decoration-color: var(--text);
 }
 .glossary dt {
   font-weight: 600;
@@ -1596,140 +1586,575 @@
   white-space: pre;
 }
 
-/* ── level complete: a calm recap, no fanfare ────────────────────────────── */
-
-/* level cleared: a card over the canvas only, so the sidebar stays readable */
-.cleared-scrim {
-  position: absolute;
+/* ── between levels: a full page, so the lesson gets a moment of its own ─── */
+.bridge {
+  position: fixed;
   inset: 0;
-  z-index: 40;
-  display: grid;
-  place-items: center;
-  padding: var(--s5);
-  background: color-mix(in srgb, var(--bg) 70%, transparent);
+  z-index: 90;
+  display: flex;
+  overflow-y: auto;
+  padding: var(--s6) var(--s5);
+  background: var(--bg);
 }
-.cleared {
-  width: min(400px, 100%);
-  padding: var(--s5);
-  border-radius: var(--r-lg);
-  background: var(--surface);
-  box-shadow: var(--float);
-  cursor: default;
+.bridge-inner {
+  width: min(640px, 100%);
+  margin: auto;
 }
-.cleared-head {
+.bridge-head {
   display: flex;
   align-items: center;
-  gap: var(--s4);
+  gap: var(--s5);
 }
-.cleared-meta {
+.bridge-meta {
   font-size: var(--fs-small);
   font-weight: 600;
   color: var(--success);
 }
-.cleared-title {
+.bridge-title {
   margin-top: var(--s1);
-  font-size: var(--fs-h2);
+  font-size: var(--fs-h1);
   font-weight: 700;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
   line-height: 1.25;
 }
-.cleared-section {
-  margin-top: var(--s5);
+.bridge-run {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+  margin-top: var(--s2);
+  font-family: var(--mono);
+  font-size: var(--fs-small);
+  color: var(--text-dim);
 }
-.cleared-h {
+.bridge-run .is-bad {
+  color: var(--danger);
+}
+.bridge-run .is-good {
+  font-weight: 600;
+  color: var(--success);
+}
+.bridge-by {
+  font-family: var(--font);
+}
+.bridge-learn {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s5);
+  margin-top: var(--s6);
+  padding-top: var(--s5);
+  border-top: 1px solid var(--line);
+}
+.bridge-h {
+  display: block;
   margin-bottom: var(--s2);
   font-size: var(--fs-small);
   font-weight: 600;
   color: var(--text-dim);
 }
-.cleared-run {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: var(--s1) var(--s4);
-  font-variant-numeric: tabular-nums;
+.bridge-text {
+  line-height: 1.6;
 }
-.cleared-run dt {
+.bridge-learn section:first-child .bridge-text::first-letter {
+  text-transform: uppercase;
+}
+.bridge-ticket {
+  display: flex;
+  align-items: center;
+  gap: var(--s5);
+  margin-top: var(--s6);
+  padding: var(--s4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+.bridge-ticket-label {
+  font-weight: 600;
+}
+.bridge-ticket-note {
+  margin-top: var(--s1);
+  font-size: var(--fs-small);
   color: var(--text-dim);
 }
-.cleared-run dd {
-  font-family: var(--mono);
+.bridge-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--s4);
+  margin-top: var(--s6);
+}
+.bridge-next {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.bridge-next .bridge-h {
+  margin-bottom: var(--s1);
+}
+.bridge-next strong {
+  font-size: var(--fs-h2);
+}
+.bridge-next-sub {
+  color: var(--text-dim);
+}
+.bridge-actions {
+  display: flex;
+  gap: var(--s2);
+}
+@media (max-width: 640px) {
+  .bridge-learn {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ── Bukesh's ticket: the chip in the top bar, the ticket itself, the finale ── */
+.tk-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.tk-chip:hover .lt-paper {
+  fill: var(--bg);
+}
+/* the liquid ticket: paper, liquid rising from the left, outline on top */
+.lt-paper {
+  fill: var(--surface);
+}
+.lt-liquid {
+  fill: var(--accent);
+}
+.lt.is-done .lt-liquid {
+  fill: var(--success);
+}
+.lt-level {
+  transition: transform 1.2s ease-in-out;
+}
+.lt.is-filling .lt-liquid {
+  animation: lt-wave 0.6s linear infinite;
+}
+@keyframes lt-wave {
+  from {
+    transform: translateY(-8px);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+.lt-edge {
+  fill: none;
+  stroke: var(--edge);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.lt-perf {
+  stroke: var(--edge);
+  stroke-dasharray: 2 2;
+  vector-effect: non-scaling-stroke;
+}
+/* narrow top bar: Restart keeps only its icon */
+@media (max-width: 1000px) {
+  .wb-restart-label {
+    display: none;
+  }
+}
+.tk-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  display: flex;
+  overflow-y: auto;
+  padding: var(--s5);
+  background: color-mix(in srgb, var(--text) 30%, transparent);
+}
+.tk-dialog {
+  width: min(560px, 100%);
+  margin: auto;
+}
+/* the ticket: a reservation slip. One surface, hairlines between its parts,
+   a dashed tear line above the stub. Colour only where it means something:
+   done stops (accent), the current status (waiting or confirmed). */
+.tk {
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--float);
+}
+.tk-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  padding: var(--s3) var(--s5);
+  border-bottom: 1px solid var(--line);
   font-size: var(--fs-small);
-  line-height: 1.75;
-}
-.cleared-run .is-bad {
-  color: var(--danger);
-}
-.cleared-run .is-good {
   font-weight: 600;
-  color: var(--success);
+  color: var(--text-dim);
 }
-.cleared-by {
-  font-family: var(--font);
+.tk-pnr {
+  font-family: var(--mono);
+  color: var(--text);
+}
+.tk-trip {
+  padding: var(--s5);
+  border-bottom: 1px solid var(--line);
+}
+.tk-route {
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+}
+.tk-city {
+  font-size: var(--fs-h2);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.tk-stops {
+  position: relative;
+  display: flex;
+  flex: 1;
+  justify-content: space-evenly;
+  list-style: none;
+}
+.tk-stops::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 0;
+  left: 0;
+  border-top: 1px solid var(--edge);
+}
+.tk-stops li {
+  position: relative;
+  width: 8px;
+  height: 8px;
+  border: 1px solid var(--edge);
+  border-radius: 50%;
+  background: var(--surface);
+}
+.tk-stops li.is-done {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+.tk-train {
+  margin-top: var(--s2);
+  font-size: var(--fs-small);
+  color: var(--text-dim);
+}
+.tk-pax {
+  width: calc(100% - 2 * var(--s5));
+  margin: var(--s3) var(--s5) var(--s4);
+  border-collapse: collapse;
+  text-align: left;
+}
+.tk-pax th {
+  padding-bottom: var(--s1);
+  font-size: var(--fs-small);
   font-weight: 400;
   color: var(--text-dim);
 }
-.cleared-next {
+.tk-pax td {
+  font-weight: 600;
+}
+.tk-pax td.tk-mono {
+  font-family: var(--mono);
+  font-weight: 400;
+}
+.tk-pax td.tk-current {
+  font-weight: 700;
+}
+.tk-current.is-wait {
+  color: var(--warning);
+}
+.tk-current.is-good {
+  color: var(--success);
+}
+.tk-stub {
+  padding: var(--s4) var(--s5) var(--s5);
+  border-top: 1px dashed var(--edge);
+}
+.tk-h {
+  margin-bottom: var(--s2);
+  font-size: var(--fs-body);
+  font-weight: 600;
+}
+.tk-built {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s1) var(--s4);
+  list-style: none;
+  font-size: var(--fs-small);
+  color: var(--text-dim);
+}
+.tk-built li {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  line-height: 24px;
+}
+.tk-built li.is-done {
+  font-weight: 600;
+  color: var(--text);
+}
+.tk-built svg {
+  color: var(--accent);
+}
+.tk-n {
+  width: 16px;
+  font-weight: 600;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.tk-by {
+  margin-top: var(--s3);
+  font-size: var(--fs-small);
+  color: var(--text-dim);
+}
+.tk-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--s2);
+  margin-top: var(--s4);
+}
+.tk-actions-gap {
+  flex: 1;
+}
+.tk-name {
   display: flex;
   flex-direction: column;
   gap: var(--s1);
-}
-.cleared-next span {
+  font-size: var(--fs-small);
+  font-weight: 600;
   color: var(--text-dim);
 }
-.cleared-actions {
+.tk-name input {
+  width: 192px;
+  height: 32px;
+  padding: 0 var(--s2);
+  border: 1px solid var(--edge);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-weight: 400;
+}
+@media (max-width: 560px) {
+  .tk-built {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ── the golden ticket: the top-bar ticket, full size, after the last level ──
+   The one place gold, gradients and a shine are allowed: the player asked for the ticket
+   to turn into a shiny golden ticket. The shine runs once, then every 6 s. */
+.gt-page {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
   display: flex;
-  justify-content: flex-end;
-  gap: var(--s2);
+  overflow-y: auto;
+  padding: var(--s6) var(--s5);
+  background: var(--bg);
+}
+.gt-inner {
+  width: min(960px, 100%);
+  margin: auto;
+}
+.gt-title {
+  margin-bottom: var(--s5);
+  font-size: var(--fs-h1);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-align: center;
+}
+.gt {
+  --gold-ink: #3d2a08;
+  position: relative;
+  aspect-ratio: 98 / 34;
+  container-type: inline-size;
+}
+.gt-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 8px 24px color-mix(in srgb, var(--text) 14%, transparent));
+}
+.gt-gold {
+  transition: opacity 0.6s;
+}
+.gt.is-gold .gt-edge,
+.gt.is-print .gt-edge,
+.gt.is-gold .gt-perf,
+.gt.is-print .gt-perf {
+  stroke: color-mix(in srgb, var(--gold-ink) 40%, transparent);
+}
+.gt-shine {
+  animation: gt-shine 6s 0.3s ease-in-out infinite;
+}
+@keyframes gt-shine {
+  0% {
+    transform: translateX(0);
+  }
+  22%,
+  100% {
+    transform: translateX(140px);
+  }
+}
+.gt-print {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 75% 25%;
+  color: var(--gold-ink);
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+.gt.is-print .gt-print {
+  opacity: 1;
+}
+.gt-main {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1.2cqw;
+  padding-left: 6cqw;
+}
+.gt-stub {
+  padding-right: 5cqw;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6cqw;
+}
+.gt-small {
+  font-size: 1.9cqw;
+  font-weight: 600;
+}
+.gt-big {
+  font-size: 7.5cqw;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+.gt-line {
+  font-size: 2.3cqw;
+  font-weight: 600;
+}
+.gt-mid {
+  font-size: 3.4cqw;
+  font-weight: 700;
+}
+.gt-pnr {
+  margin-top: 2cqw;
+  font-family: var(--mono);
+  font-size: 1.7cqw;
+  font-weight: 600;
+}
+.gt-page .tk-actions {
   margin-top: var(--s5);
+}
+
+/* ── first visit: the problem types itself out ───────────────────────────── */
+.intro {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  overflow-y: auto;
+  padding: var(--s6) var(--s5);
+  background: var(--bg);
+  cursor: default;
+}
+.intro-inner {
+  width: min(640px, 100%);
+  margin: auto;
+}
+.intro-time {
+  margin-bottom: var(--s4);
+  font-family: var(--mono);
+  font-size: var(--fs-h1);
+  font-weight: 700;
+}
+.intro-line {
+  font-size: var(--fs-h2);
+  line-height: 1.6;
+}
+.intro-line + .intro-line {
+  margin-top: var(--s2);
+}
+.intro-last {
+  margin-top: var(--s5);
+  font-size: var(--fs-h1);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+.intro-rest {
+  visibility: hidden;
+}
+/* the caret shows where the typing is: functional, and it stops with the typing */
+.intro-caret {
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  margin-left: 1px;
+  vertical-align: -0.12em;
+  background: var(--text);
+}
+.intro-foot {
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+  margin-top: var(--s6);
+  visibility: hidden;
+}
+.intro-foot.is-in {
+  visibility: visible;
+}
+.intro-skip {
+  position: fixed;
+  right: var(--s5);
+  bottom: var(--s5);
+  font-size: var(--fs-small);
+  color: var(--text-dim);
+}
+.intro-skip.is-out {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lt-level {
+    transition: none;
+  }
+  .lt.is-filling .lt-liquid,
+  .gt-shine {
+    animation: none;
+  }
+  .gt-gold,
+  .gt-print {
+    transition: none;
+  }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
 /* the mascot: flat, token colours; one hop when it cheers (a celebration, asked for) */
 .mascot {
   flex: none;
-}
-
-/* first-visit tour: a ring around one thing, the mascot beside it */
-.tour {
-  position: fixed;
-  inset: 0;
-  z-index: 100;
-}
-.tour-ring {
-  position: fixed;
-  border: 2px solid var(--accent);
-  border-radius: var(--r-md);
-  box-shadow: 0 0 0 9999px color-mix(in srgb, var(--text) 28%, transparent);
-  pointer-events: none;
-  transition: left 0.2s, top 0.2s, width 0.2s, height 0.2s;
-}
-.tour-card {
-  position: fixed;
-  display: flex;
-  align-items: flex-start;
-  gap: var(--s3);
-  padding: var(--s4);
-  border-radius: var(--r-lg);
-  background: var(--surface);
-  box-shadow: var(--float);
-}
-.tour-body {
-  flex: 1;
-  min-width: 0;
-}
-.tour-text {
-  line-height: 1.5;
-}
-.tour-actions {
-  display: flex;
-  align-items: center;
-  gap: var(--s2);
-  margin-top: var(--s3);
-}
-.tour-count {
-  flex: 1;
-  font-size: var(--fs-small);
-  color: var(--text-dim);
-  font-variant-numeric: tabular-nums;
 }
 
 /* the mascot popping up on the card that is working, its words in a bubble above it */

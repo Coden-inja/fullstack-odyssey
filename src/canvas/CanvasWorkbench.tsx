@@ -32,18 +32,11 @@ import { GuidedHandHint, ScreenPoint } from './components/GuidedHandHint';
 import { RequestTrace } from './components/RequestTrace';
 import { ConceptText, StoryText } from './components/ConceptText';
 import { LevelCleared, RunSummary } from './components/LevelCleared';
-import { Tour, TourStep } from './components/Tour';
+import { Intro } from './components/Intro';
+import { TicketChip, TicketOverlay, newPnr } from './components/Ticket';
 import { GuideLine, MascotGuide } from './components/MascotGuide';
 import { Wordmark } from './components/Wordmark';
 import { Mascot } from './components/Mascot';
-
-const TOUR: TourStep[] = [
-  { target: '.bm-bezel', text: 'This is Bukesh’s computer. He’s trying to book a Tatkal train ticket at 10 AM, along with lakhs of other people.' },
-  { target: '.bm-cta', text: 'Press Book to send his request. You’ll watch it travel, one step at a time.' },
-  { target: '.bm-jack', text: 'Requests travel along cables. Drag from a round dot to another card to connect them.' },
-  { target: '[data-tour="goals"]', text: 'Each level has a few goals. They tick off as you reach them.' },
-  { target: '.goal-actions', text: 'Stuck? Hint shows the next step. Solve does it for you.' }
-];
 
 // Dev-only: every string of level N is checked for words introduced after level N
 if ((import.meta as any).env?.DEV) {
@@ -149,11 +142,24 @@ export const CanvasWorkbench: React.FC = () => {
   const [crowd, setCrowd] = useState<CrowdView>({ avatars: [], arriving: 0, waiting: 0, booked: 0, gaveUp: 0, failed: 0 });
   const [fitNonce, setFitNonce] = useState(0);
   const [guideOpen, setGuideOpen] = useState(false); // the mascot explains the last response on the laptop
-  const [touring, setTouring] = useState(() => !store.get('odyssey_toured', false));
-  const endTour = useCallback(() => {
+  const [intro, setIntro] = useState(() => !store.get('odyssey_toured', false)); // first visit: the problem, typed out
+  const endIntro = useCallback(() => {
     store.set('odyssey_toured', true);
-    setTouring(false);
+    setIntro(false);
   }, []);
+  // Bukesh's ticket: its PNR is made once; the name on it is the player's, kept on this device only
+  const [pnr] = useState<string>(() => {
+    const p = store.get<string>('odyssey_pnr', '') || newPnr();
+    store.set('odyssey_pnr', p);
+    return p;
+  });
+  const [bookedBy, setBookedBy] = useState<string>(() => store.get('odyssey_name', ''));
+  const nameTicket = useCallback((n: string) => {
+    setBookedBy(n);
+    store.set('odyssey_name', n);
+  }, []);
+  const [ticketOpen, setTicketOpen] = useState<null | 'view' | 'finale'>(null);
+  const [ticketBefore, setTicketBefore] = useState(0); // levels cleared before the one just cleared
 
   const canvasRef = useRef<HTMLDivElement>(null);
   const planeRef = useRef<HTMLDivElement>(null);
@@ -505,7 +511,7 @@ export const CanvasWorkbench: React.FC = () => {
   // after a request: its own card, so it is never mistaken for part of the system
   const outcomeGoal = level.goals.find((g) => g.kind === 'outcome');
   const wantStatus = outcomeGoal && outcomeGoal.kind === 'outcome' ? outcomeGoal.status : 200;
-  const resultCard = !run && lastRun && guideOpen && !hintMode && !touring && !cleared ? lastRun.result : null;
+  const resultCard = !run && lastRun && guideOpen && !hintMode && !intro && !ticketOpen && !cleared ? lastRun.result : null;
 
   // ── goals ───────────────────────────────────────────────────────────────
   const typeOf = (id: string) => nodes.find((n) => n.id === id)?.type;
@@ -549,6 +555,7 @@ export const CanvasWorkbench: React.FC = () => {
     if (isComplete && !wasComplete.current && !run) {
       wasComplete.current = true;
       setHintMode(null);
+      setTicketBefore(passed.length);
       setPassed((p) => {
         const next = [...new Set([...p, actIndex])];
         store.set('odyssey_passed', next);
@@ -767,8 +774,9 @@ export const CanvasWorkbench: React.FC = () => {
         </nav>
 
         <div className="wb-nav-end">
-          <button className="btn" onClick={() => loadLevel(actIndex)} title="Restart level">
-            <RotateCcw size={16} /> Restart
+          <TicketChip cleared={passed.length} total={CANVAS_CURRICULUM.length} onOpen={() => setTicketOpen('view')} />
+          <button className="btn" onClick={() => loadLevel(actIndex)} title="Restart level" aria-label="Restart level">
+            <RotateCcw size={16} /> <span className="wb-restart-label">Restart</span>
           </button>
         </div>
       </header>
@@ -788,7 +796,7 @@ export const CanvasWorkbench: React.FC = () => {
             <ConceptText text={level.inOneLine} level={level.levelNumber} newIds={level.introduces} />
           </p>
 
-          <section className="side-section" data-tour="goals">
+          <section className="side-section">
             <h2 className="side-h">
               Goals
               <span className="side-count">
@@ -868,27 +876,6 @@ export const CanvasWorkbench: React.FC = () => {
           </section>
 
           <div className="side-more">
-            <details className="disclosure">
-              <summary>
-                Sources <span className="side-count">{level.sources.length}</span>
-                <ChevronDown size={16} />
-              </summary>
-              <ul className="source-list">
-                {level.sources.map((s, i) => (
-                  <li key={i}>
-                    {s.url ? (
-                      <a href={s.url} target="_blank" rel="noreferrer">
-                        {s.name}: {s.title}
-                      </a>
-                    ) : (
-                      <span>
-                        {s.name}: {s.title}
-                      </span>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </details>
             <details className="disclosure">
               <summary>
                 Glossary <span className="side-count">{allSoFar.length}</span>
@@ -1094,7 +1081,6 @@ export const CanvasWorkbench: React.FC = () => {
               </div>
             </div>
           )}
-          {touring && <Tour steps={TOUR} onDone={endTour} />}
 
           {cleared > 0 && isComplete && (
             <LevelCleared
@@ -1103,10 +1089,29 @@ export const CanvasWorkbench: React.FC = () => {
               // the result the level asked for: a 200 OK, or in Level 2 the timeout you were meant to cause
               firstFail={wantStatus === 200 ? summarize(outcomes.find((o) => o.status !== 200)) : undefined}
               win={summarize([...outcomes].reverse().find((o) => o.status === wantStatus))}
+              before={ticketBefore}
+              after={passed.length}
+              total={CANVAS_CURRICULUM.length}
               onNext={() => setActIndex((i) => i + 1)}
               onStay={() => setCleared(0)}
+              onTicket={() => {
+                setCleared(0);
+                setTicketOpen('finale');
+              }}
             />
           )}
+          {ticketOpen && (
+            <TicketOverlay
+              passed={passed}
+              total={CANVAS_CURRICULUM.length}
+              pnr={pnr}
+              name={bookedBy}
+              finale={ticketOpen === 'finale'}
+              onName={nameTicket}
+              onClose={() => setTicketOpen(null)}
+            />
+          )}
+          {intro && <Intro onStart={endIntro} />}
         </main>
       </div>
     </div>

@@ -54,13 +54,13 @@ Logo: "Tod" in ink, "Jod" in the accent blue, and the whole sandwich mascot stan
 One animated character for the whole site, the same in every game. It acts out what the player is doing, so the system change has a moment you can see:
 - cuts a database into 2 or 4 pieces when you shard,
 - brings more server instances with a spell when you scale out,
-- celebrates when a level is cleared, on the level-cleared card,
+- celebrates when a level is cleared, on the page between levels and on the confirmed ticket,
 - gives the hints: it sits in the hint card and speaks the step.
 
 Rules from DESIGN.md still apply: its motion has to show what is happening in the system (content), not decorate. It never covers the node it is acting on, and it can be switched off.
 
 Decided: no sound. It gives hints and celebrates. It is there so the site feels personal, the way a language-learning app's mascot makes daily practice feel friendly, but it is our own character, not a copy of anyone's.
 
-Character: a sandwich seen from above, slightly realistic but minimal. Its layers stand for a stack, which fits every game on the site, not just one. It has five still poses (peek, explain, confused, congrats, hint), cut from one AI-generated sheet into `src/canvas/assets/mascot/`. `Mascot.tsx` draws them everywhere: the hint card, the result card, the level-cleared card, the tour, and the peek that follows a request from card to card (see DESIGN.md).
+Character: a sandwich seen from above, slightly realistic but minimal. Its layers stand for a stack, which fits every game on the site, not just one. It has five still poses (peek, explain, confused, congrats, hint), cut from one AI-generated sheet into `src/canvas/assets/mascot/`. `Mascot.tsx` draws them everywhere: the hint card, the result card, the page between levels, the intro, the confirmed ticket, and the peek that follows a request from card to card (see DESIGN.md).
 
 Still open: its name, the site's new name (decided after the mascot), and the acting-out moments (cutting the database, the scaling spell). Those may use short animations made from a generated video and turned into a sprite sheet, only where needed.

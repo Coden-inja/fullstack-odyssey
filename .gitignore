@@ -6,3 +6,6 @@ dist/
 
 # reference images by other people: for viewing only, never commit
 docs/mascot/inspiration/
+
+# lesson sources, kept locally for reference only
+src/canvas/data/sources.ts
