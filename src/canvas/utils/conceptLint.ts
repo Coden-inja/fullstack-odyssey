@@ -36,6 +36,7 @@ export function levelStrings(level: LevelDefinition): string[] {
     level.subtitle,
     level.inOneLine,
     level.storyNarrative,
+    level.tryThis ?? '',
     level.hiddenNote ?? '',
     ...level.goals.map((g) => g.label),
     ...level.solution.map((s) => s.text),

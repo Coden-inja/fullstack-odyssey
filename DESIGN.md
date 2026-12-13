@@ -3,6 +3,10 @@
 Taste: a well-made tool, not a generated demo. Discipline through spacing, alignment and restraint.
 Fewer controls, short words, one way to do each thing.
 
+## Write for someone seeing this for the first time
+
+Ask of every screen: what would overwhelm a new player? Show one next step at a time, use plain words, and hide what they do not need yet. If a panel repeats what is already on screen, remove it. If a label needs explaining, it is the wrong label. Teaching text can be long; the UI around it stays small.
+
 ## Focus comes first (minimal ≠ invisible)
 
 Strip the chrome, not the content. Attention, from first to last:
@@ -77,19 +81,21 @@ Sizes: body 15 and 13; h1 24; h2 18; h3 15/600.
 
 - Node cards are 230px wide, matching the WireRenderer fallback for a port that has not been measured yet. Wires otherwise use the measured `[data-port-id]` centres.
 - Packet labels are measured with canvas `measureText` in the font `.packet-chip-text` uses (`LABEL_FONT` in WireRenderer.tsx). Change both together.
-- The dock wraps on narrow canvases. Its real bottom edge is published as `--dock-bottom`; fit-to-screen and the toast position read it. The bottom strip (`TRACE_RESERVE`) is kept free of nodes, so the trace (left) and the hint card (right) live there and never cover what they point at.
+- The dock wraps on narrow canvases. Its real bottom edge is published as `--dock-bottom`; fit-to-screen and the toast position read it. The bottom strip (`TRACE_RESERVE`, 160px) is kept free of nodes, so the hint card (left) and the trace (right) live there. The trace is on the right because the left of the canvas always holds Raj's computer. If the graph only fits at the minimum zoom, fit pins it to the top-left instead of centring it, so nothing slides under the dock.
+- The monitor's network jack and the node ports are anchored to the top of their cards, not to the middle, so they stay put when the result block appears and the card grows.
 
 ## Decisions made during the redesign
 
 - Dark mode and its toggle removed (rule 17: light only).
 - Zoom in / zoom out buttons removed: the wheel already zooms (one way to do each thing). Fit stays.
-- Completion: the in-canvas burst and ribbon are gone. The sidebar shows "Level cleared." and a Continue button, the stepper marks the level with a check, and Continue opens the recap.
+- Completion: the in-canvas burst and ribbon are gone. The sidebar shows "Level cleared." and a Continue button, the stepper marks the level with a check, and "Next level" moves on. There is no popup.
 - Berth buttons show the number only; the berth type is in the tooltip and on the Book button.
+- Level stories are split into one paragraph per beat (scene, why it breaks, fix, catch) with blank lines in `storyNarrative`; domain notation is wrapped in backticks and rendered in mono; the sentence that tells the player what to do moved to `tryThis`, shown beside the goals; naming a node in the story outlines it on the canvas. The words themselves are unchanged.
 - The browser's traffic-light dots and the monitor stand are gone. The dark bezel stays, so Raj's computer still reads as a computer.
 
 ## Audit before the redesign (2026-12-13)
 
-Measured on the running app: default view, level in progress with the trace, level cleared, recap modal, quiz.
+Measured on the running app before the redesign: default view, level in progress with the trace, level cleared, recap modal, quiz.
 
 **Global.** Four type families loaded (Bricolage Grotesque, Inter, Source Serif 4, JetBrains Mono), and Gasoek One / Plus Jakarta Sans declared but never loaded. Two competing token sets (`--c-*` "Ink & Brass" in canvas.css, `--bg-*`/`--bento-*` "Creem" in index.css). 368 CSS classes nothing referenced. A dark theme that doubles every token. Brass accent used as decoration (brand icon, primary buttons, node ports, hint border).
 
@@ -104,3 +110,6 @@ Measured on the running app: default view, level in progress with the trace, lev
 ## Tried and rejected
 
 - **Quizzes** (the "Check yourself" button, the quiz modal, the quiz chip in the sidebar and the quiz data in the curriculum). Removed completely at the user's request.
+- **Level-complete popup** (the recap modal). It repeated the sidebar (goals, words, fact) in a less organised way. Removed; a site mascot will celebrate instead (see GAMES.md).
+- **Add buttons in the dock** (Add server, cache, queue and so on). No level needed them: each level already places its nodes. Removed.
+- **Trace at bottom-left.** It always sat over Raj's computer. Moved to the right.

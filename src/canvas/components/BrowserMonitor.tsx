@@ -55,6 +55,7 @@ interface BrowserMonitorProps {
   now: number;
   busyLabel?: string; // replaces the elapsed timer while a step-by-step request plays
   isPendingWireActive: boolean;
+  highlighted?: boolean; // named in the story text under the pointer
   onAction: (action: ClientAction) => void;
   onSelectBerth: (berth: string) => void;
   onStartWire: (nodeId: string, portId: string, isOutput: boolean, e: React.MouseEvent) => void;
@@ -74,6 +75,7 @@ export const BrowserMonitor: React.FC<BrowserMonitorProps> = ({
   now,
   busyLabel,
   isPendingWireActive,
+  highlighted,
   onAction,
   onSelectBerth,
   onStartWire,
@@ -88,7 +90,7 @@ export const BrowserMonitor: React.FC<BrowserMonitorProps> = ({
   const mine = client.booked.includes(client.berth);
 
   return (
-    <div className={`bm ${isPendingWireActive ? 'is-wiring' : ''}`} onMouseUp={() => isPendingWireActive && onEndWire(node.id, 'in')}>
+    <div className={`bm ${isPendingWireActive ? 'is-wiring' : ''} ${highlighted ? 'is-ref' : ''}`} onMouseUp={() => isPendingWireActive && onEndWire(node.id, 'in')}>
       {crowd && (
         <div className="crowd" onMouseDown={stop}>
           <div className="crowd-head">
@@ -202,8 +204,8 @@ export const BrowserMonitor: React.FC<BrowserMonitorProps> = ({
             )}
           </button>
 
-          {client.last && !busy && (
-            <div className={`bm-result tone-${client.last.status === 0 ? 'err' : statusTone(client.last.status)}`}>
+          {client.last && (
+            <div className={`bm-result tone-${client.last.status === 0 ? 'err' : statusTone(client.last.status)} ${busy ? 'is-stale' : ''}`}>
               <div className="bm-result-head">
                 <span className="bm-status">{client.last.status === 0 ? 'no connection' : `${client.last.status} ${client.last.statusText}`}</span>
                 <span className="bm-result-title">

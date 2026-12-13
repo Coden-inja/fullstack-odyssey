@@ -1,0 +1,50 @@
+# Fullstack Odyssey: the games
+
+Story-driven backend games. In each one you wire up a working system yourself, push it until it breaks, and fix it. Every level opens with its problem live and the fix unwired. Each game is a story from everyday India.
+
+README.md and CURRICULUM_USER_JOURNEY.md describe the first plan (ten separate labs, October 2026), which was dropped. This file is the current plan.
+
+---
+
+## Game 1: The Tatkal Rush (live)
+
+Raj from Indore needs a berth on the Avantika Express to Mumbai, booked on a made-up site, RailKhidki, when Tatkal opens at 10:00 AM and lakhs of people press Book at once.
+
+What it teaches, one level each:
+1. A first request: client, server, port, HTTP, SQL, status codes, latency.
+2. Overload: capacity, a waiting line, Little's Law, `504` after 10 s.
+3. Horizontal scaling and a load balancer (round-robin).
+4. Sessions: a stateful server breaks; sessions move to Redis.
+5. Too many connections: PostgreSQL's limit, PgBouncer.
+6. A read-heavy page: caching with a TTL, and the cache stampede that follows.
+7. Slow side effects: a job queue and a worker, so the booking doesn't wait for the SMS.
+8. A table too big for its index: sharding by `user_id % 3`.
+
+How it plays: requests travel hop by hop along the wires, with a request log that says each hop in words. A crowd model treats each server as a waiting line. A concept ledger stops any level from using a word it hasn't taught yet. Each node's code is generated from the current wiring. Sources (ByteByteGo, Hussein Nasser, Gaurav Sen, Hello Interview and others) are linked from each level in `src/canvas/data/curriculum.ts`.
+
+## Game 2: Sharma Sweets, Behind the Screen (lost)
+
+Ginni puts her family's Chandni Chowk sweet shop online before Diwali. The player follows one real request through DevTools, a server terminal and a real PostgreSQL. Planned topics: HTTP, APIs, SQL, indexes, race conditions.
+
+It was built on a local branch, `game/mithai`, that was never pushed, and the machine it was on is gone. Only its card on the landing page (`src/landing/Landing.tsx`) survives. Not being rebuilt for now.
+
+## Game 3: networking (idea, December 2026)
+
+Base source: [give me 22 minutes, you'll never struggle with networking again](https://youtu.be/ejzVUectnc4) by Paolo Reyes.
+
+To do later: watch it, list what it covers in order, then find more sources the way Game 1 did (videos and articles per level). Story, setting and levels are not decided yet.
+
+---
+
+## Shared across all games
+
+### A mascot (idea)
+
+One animated character for the whole site, the same in every game. It acts out what the player is doing, so the system change has a moment you can see:
+- cuts a database into 2 or 4 pieces when you shard,
+- brings more server instances with a spell when you scale out,
+- celebrates when a level is cleared, in place of the old recap popup.
+
+Rules from DESIGN.md still apply: its motion has to show what is happening in the system (content), not decorate. It never covers the node it is acting on, and it can be switched off.
+
+Open questions: who the character is (a person, an animal, a little machine?), whether it speaks, and whether it is drawn as SVG or as a sprite sheet.

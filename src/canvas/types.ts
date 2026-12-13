@@ -113,6 +113,7 @@ export interface LevelDefinition {
   goals: LevelGoal[];
   solution: SolutionStep[];
   sources: SourceRef[];
+  tryThis?: string; // the one thing to do first, shown beside the goals (kept out of the story)
   facts: string[]; // true one-liners from computing history, shown between lessons
 }
 

@@ -19,6 +19,7 @@ interface NodeRendererProps {
   cacheWarm?: boolean;
   queue?: QueueState;
   isPendingWireActive: boolean;
+  highlighted?: boolean; // named in the story text under the pointer
   onStartWire: (nodeId: string, portId: string, isOutput: boolean, e: React.MouseEvent) => void;
   onEndWire: (targetNodeId: string, targetPortId: string) => void;
   onOpenCode: (nodeId: string) => void;
@@ -52,6 +53,7 @@ export const NodeRenderer: React.FC<NodeRendererProps> = ({
   cacheWarm,
   queue,
   isPendingWireActive,
+  highlighted,
   onStartWire,
   onEndWire,
   onOpenCode
@@ -151,7 +153,7 @@ export const NodeRenderer: React.FC<NodeRendererProps> = ({
     <div
       className={`nc nc-${kind} ${activity ? 'is-active' : ''} ${metrics.overloaded ? 'is-overloaded' : ''} ${
         isPendingWireActive ? 'is-drop-target' : ''
-      }`}
+      } ${highlighted ? 'is-ref' : ''}`}
       onMouseUp={(e) => {
         if (isPendingWireActive) {
           e.stopPropagation();

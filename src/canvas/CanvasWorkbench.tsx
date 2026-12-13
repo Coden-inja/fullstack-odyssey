@@ -3,10 +3,6 @@ import {
   Compass,
   RotateCcw,
   Scan,
-  Server,
-  Zap,
-  Cable,
-  ListTodo,
   X,
   AlertCircle,
   CheckCircle2,
@@ -22,7 +18,6 @@ import {
 import { CanvasNode, CanvasWire, ClientAction, LevelGoal, NodeType, SolutionStep, WirePacket } from './types';
 import { CANVAS_CURRICULUM } from './data/curriculum';
 import { CONCEPTS, conceptById, conceptsUpTo } from './data/concepts';
-import { makeNode } from './data/nodeFactory';
 import { Hop, SimResult, deriveMetrics, simulateRequest } from './sim/engine';
 import { FlowState, TIME_SCALE, TIMEOUT_S, crowdTotals, emptyFlow, stepFlow } from './sim/flow';
 import { BERTHS_TAKEN, PERSONA, TRIP, inr } from './data/story';
@@ -35,8 +30,7 @@ import { WireRenderer } from './components/WireRenderer';
 import { NodeInspector } from './components/NodeInspector';
 import { GuidedHandHint, ScreenPoint } from './components/GuidedHandHint';
 import { RequestTrace } from './components/RequestTrace';
-import { LevelComplete } from './components/LevelComplete';
-import { ConceptText } from './components/ConceptText';
+import { ConceptText, StoryText } from './components/ConceptText';
 
 // Dev-only: every string of level N is checked for words introduced after level N
 if ((import.meta as any).env?.DEV) {
@@ -48,7 +42,7 @@ if ((import.meta as any).env?.DEV) {
 
 // How long one hop is on screen. Every hop is: packet travels the wire, then the
 // receiving node shows what it's doing. 'step' additionally waits for "Next step".
-const TRACE_RESERVE = 230; // px kept free under the nodes for the request-trace panel (see .trace in workbench.css)
+const TRACE_RESERVE = 160; // px kept free under the nodes for the request-trace panel (see .trace in workbench.css)
 
 type Speed = 'step' | 'slow' | 'normal';
 const PACE: Record<Speed, { travel: number; minHold: number }> = {
@@ -99,14 +93,6 @@ const store = {
   }
 };
 
-// Hardware the player may add, unlocked by the level that teaches it
-const DOCK: { type: NodeType; label: string; icon: React.ReactNode; from: number }[] = [
-  { type: 'server', label: 'Server', icon: <Server size={16} />, from: 3 },
-  { type: 'redis', label: 'Redis', icon: <Zap size={16} />, from: 4 },
-  { type: 'pool', label: 'PgBouncer', icon: <Cable size={16} />, from: 5 },
-  { type: 'queue', label: 'Job queue', icon: <ListTodo size={16} />, from: 7 }
-];
-
 let runCounter = 0;
 let netCounter = 0;
 
@@ -139,13 +125,13 @@ export const CanvasWorkbench: React.FC = () => {
   const [now, setNow] = useState(() => performance.now());
   const [queue, setQueue] = useState<QueueState>({ depth: 0, sent: 0, working: false });
   const [passed, setPassed] = useState<number[]>(() => store.get('odyssey_passed', []));
-  const [celebrate, setCelebrate] = useState(false); // the recap modal: only ever opened by the player
   const [cleared, setCleared] = useState(0); // >0: show the in-canvas burst + ribbon (value = key)
   const [hintMode, setHintMode] = useState<'hint' | 'autosolve' | null>(null);
   const [speed, setSpeed] = useState<Speed>(() => store.get('odyssey_speed', 'slow'));
   const [justConnected, setJustConnected] = useState<string | null>(null);
   const [flashGoals, setFlashGoals] = useState<number[]>([]);
   const [openConcept, setOpenConcept] = useState<string | null>(null);
+  const [refNode, setRefNode] = useState<string | null>(null); // node named in the story under the pointer
   const [flow, setFlow] = useState<FlowState>(emptyFlow);
   const [crowd, setCrowd] = useState<CrowdView>({ avatars: [], arriving: 0, waiting: 0, booked: 0, gaveUp: 0 });
   const [fitNonce, setFitNonce] = useState(0);
@@ -175,13 +161,13 @@ export const CanvasWorkbench: React.FC = () => {
     setRun(null);
     setLastRun(null);
     setQueue({ depth: 0, sent: 0, working: false });
-    setCelebrate(false);
     setCleared(0);
     setHintMode(null);
     setCodeNodeId(null);
     setPendingWire(null);
     setToast(null);
     setOpenConcept(null);
+    setRefNode(null);
     wasComplete.current = false;
     prevGoals.current = [];
     flowRef.current = emptyFlow();
@@ -296,8 +282,9 @@ export const CanvasWorkbench: React.FC = () => {
     const z = Math.max(0.45, Math.min(1, availW / (maxX - minX), availH / (maxY - minY)));
     setZoom(z);
     setPan({
-      x: pad.l + (availW - (maxX - minX) * z) / 2 - minX * z,
-      y: pad.t + (availH - (maxY - minY) * z) / 2 - minY * z
+      // at the zoom floor the graph may not fit: pin it to the top-left instead of centring it under the dock
+      x: pad.l + Math.max(0, (availW - (maxX - minX) * z) / 2) - minX * z,
+      y: pad.t + Math.max(0, (availH - (maxY - minY) * z) / 2) - minY * z
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fitNonce]);
@@ -633,27 +620,6 @@ export const CanvasWorkbench: React.FC = () => {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  // ── dock ────────────────────────────────────────────────────────────────
-  const addNode = (type: NodeType) => {
-    const rect = canvasRef.current!.getBoundingClientRect();
-    const c = toCanvasPoint(rect.left + rect.width * 0.55, rect.top + rect.height * 0.35);
-    const count = nodes.filter((n) => n.type === type).length + 1;
-    const titles: Record<NodeType, string> = {
-      browser: 'Browser',
-      balancer: 'Load balancer',
-      server: `Server ${count}`,
-      redis: actIndex >= 5 ? 'Redis cache' : 'Redis sessions',
-      database: `PostgreSQL ${count}`,
-      queue: 'Job queue',
-      pool: 'PgBouncer'
-    };
-    const data: Record<string, unknown> =
-      type === 'redis' ? { role: actIndex >= 5 ? 'cache' : 'session' } : type === 'server' && mech.sessions ? { localSessions: [] } : {};
-    const id = `node-${type}-${Date.now().toString(36)}`;
-    setNodes((prev) => [...prev, makeNode(id, type, titles[type], Math.round(c.x), Math.round(c.y), data)]);
-    setToast({ type: 'info', title: `Added ${titles[type]}`, message: 'Drag it anywhere, then wire it up.' });
-  };
-
   // ── hints ───────────────────────────────────────────────────────────────
   const stepDone = (s: SolutionStep): boolean => {
     switch (s.kind) {
@@ -787,12 +753,21 @@ export const CanvasWorkbench: React.FC = () => {
                 </li>
               ))}
             </ol>
+            {level.tryThis && !isComplete && (
+              <p className="try-this">
+                <span className="try-this-label">Try this</span> {level.tryThis}
+              </p>
+            )}
             {isComplete ? (
               <div className="goal-actions">
-                <span className="goal-cleared">Level cleared.</span>
-                <button className="btn btn-primary" onClick={() => setCelebrate(true)}>
-                  Continue <ArrowRight size={16} />
-                </button>
+                <span className="goal-cleared">
+                  {actIndex < CANVAS_CURRICULUM.length - 1 ? 'Level cleared.' : 'Every level cleared.'}
+                </span>
+                {actIndex < CANVAS_CURRICULUM.length - 1 && (
+                  <button className="btn btn-primary" onClick={() => setActIndex((i) => i + 1)}>
+                    Next level <ArrowRight size={16} />
+                  </button>
+                )}
               </div>
             ) : (
               <div className="goal-actions">
@@ -808,9 +783,9 @@ export const CanvasWorkbench: React.FC = () => {
 
           <section className="side-section">
             <h2 className="side-h">Story</h2>
-            <p>
-              <ConceptText text={level.storyNarrative} level={level.levelNumber} newIds={level.introduces} />
-            </p>
+            <div className="story">
+              <StoryText text={level.storyNarrative} level={level.levelNumber} newIds={level.introduces} nodes={nodes} onHoverNode={setRefNode} />
+            </div>
             {level.hiddenNote && <p className="side-note">{level.hiddenNote}</p>}
           </section>
 
@@ -930,6 +905,7 @@ export const CanvasWorkbench: React.FC = () => {
                     now={now}
                     busyLabel={speed === 'step' && hintMode !== 'autosolve' && run ? `Step ${activeIdx + 1} of ${run.hops.length}` : undefined}
                     isPendingWireActive={!!pendingWire}
+                    highlighted={refNode === node.id}
                     onAction={startRequest}
                     onSelectBerth={(berth) => setClient((c) => ({ ...c, berth }))}
                     onStartWire={handleStartWire}
@@ -946,6 +922,7 @@ export const CanvasWorkbench: React.FC = () => {
                     cacheWarm={warmCaches.includes(node.id)}
                     queue={node.type === 'queue' ? queue : undefined}
                     isPendingWireActive={!!pendingWire}
+                    highlighted={refNode === node.id}
                     onStartWire={handleStartWire}
                     onEndWire={handleEndWire}
                     onOpenCode={setCodeNodeId}
@@ -999,16 +976,6 @@ export const CanvasWorkbench: React.FC = () => {
                 <span className="dock-value dock-rps">{rps.toLocaleString('en-US')} req/s</span>
               </label>
             )}
-            {DOCK.some((d) => level.levelNumber >= d.from) && (
-              <div className="dock-group">
-                <span className="dock-label">Add</span>
-                {DOCK.filter((d) => level.levelNumber >= d.from).map((d) => (
-                  <button key={d.type} className="btn btn-sm" onClick={() => addNode(d.type)}>
-                    {d.icon} {d.label}
-                  </button>
-                ))}
-              </div>
-            )}
             <div className="dock-group">
               <button className="icon-btn icon-btn-sm" onClick={() => setFitNonce((n) => n + 1)} title="Fit">
                 <Scan size={16} />
@@ -1056,15 +1023,6 @@ export const CanvasWorkbench: React.FC = () => {
           <NodeInspector node={codeNode} source={codeSource} onClose={() => setCodeNodeId(null)} />
         </main>
       </div>
-
-      {celebrate && (
-        <LevelComplete
-          level={level}
-          isLast={actIndex === CANVAS_CURRICULUM.length - 1}
-          onNext={() => setActIndex((i) => Math.min(CANVAS_CURRICULUM.length - 1, i + 1))}
-          onStay={() => setCelebrate(false)}
-        />
-      )}
     </div>
   );
 };
