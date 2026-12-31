@@ -49,6 +49,7 @@ const BAYS = [
 ];
 
 interface BrowserMonitorProps {
+  device: 'phone' | 'laptop'; // the same kind of device the player is holding
   node: CanvasNode;
   levelNumber: number;
   mechanics: LevelMechanics;
@@ -59,8 +60,7 @@ interface BrowserMonitorProps {
   highlighted?: boolean; // named in the story text under the pointer
   onAction: (action: ClientAction) => void;
   onSelectBerth: (berth: string) => void;
-  onStartWire: (nodeId: string, portId: string, isOutput: boolean, e: React.MouseEvent) => void;
-  onEndWire: (nodeId: string, portId: string) => void;
+  onStartWire: (nodeId: string, portId: string, isOutput: boolean, e: React.PointerEvent) => void;
   onOpenCode: (nodeId: string) => void;
 }
 
@@ -75,6 +75,7 @@ const siteMessage = (l: NonNullable<ClientState['last']>): { tone: 'ok' | 'warn'
 };
 
 export const BrowserMonitor: React.FC<BrowserMonitorProps> = ({
+  device,
   node,
   levelNumber,
   mechanics,
@@ -86,7 +87,6 @@ export const BrowserMonitor: React.FC<BrowserMonitorProps> = ({
   onAction,
   onSelectBerth,
   onStartWire,
-  onEndWire,
   onOpenCode
 }) => {
   const busy = !!client.sending;
@@ -96,7 +96,7 @@ export const BrowserMonitor: React.FC<BrowserMonitorProps> = ({
   const msg = client.last ? siteMessage(client.last) : null;
 
   return (
-    <div className={`bm ${isPendingWireActive ? 'is-wiring' : ''} ${highlighted ? 'is-ref' : ''}`} onMouseUp={() => isPendingWireActive && onEndWire(node.id, 'in')}>
+    <div className={`bm is-${device} ${isPendingWireActive ? 'is-wiring' : ''} ${highlighted ? 'is-ref' : ''}`}>
       {crowd && (
         <div className="crowd" onMouseDown={stop}>
           <div className="crowd-head">
@@ -262,7 +262,7 @@ export const BrowserMonitor: React.FC<BrowserMonitorProps> = ({
           data-node-id={node.id}
           data-port-dir="out"
           data-port-id="out-req"
-          onMouseDown={(e) => {
+          onPointerDown={(e) => {
             e.stopPropagation();
             onStartWire(node.id, 'out-req', true, e);
           }}
@@ -270,10 +270,7 @@ export const BrowserMonitor: React.FC<BrowserMonitorProps> = ({
           <span className="bm-jack-dot" />
         </div>
       </div>
-      <div className="bm-stand" aria-hidden>
-        <span className="bm-neck" />
-        <span className="bm-foot" />
-      </div>
+      {device === 'laptop' && <div className="bm-base" aria-hidden />}
     </div>
   );
 };

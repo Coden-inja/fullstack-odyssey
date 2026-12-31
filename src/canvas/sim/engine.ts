@@ -111,7 +111,7 @@ export function simulateRequest(input: SimInput): SimResult {
       status: 0,
       statusText: 'No connection',
       title: 'Can’t reach the server',
-      detail: `Nothing is plugged into ${who}’s computer, so the request never left it. Drag a wire from the round jack on the right edge of the monitor.`,
+      detail: `${who}’s browser isn’t connected to anything, so the request never left it. Start a wire from the round jack on the edge of the screen.`,
       latencyMs: 0,
       nextRrCursor: next
     };

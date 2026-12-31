@@ -70,9 +70,9 @@ const GuideView: React.FC<Omit<Props, 'line'> & { line: GuideLine; leaving: bool
 
     // peeking: centred on the card's top edge, only the fingertips over it. Standing: on its top-right corner.
     const mw = peeking ? size * 1.6 : size * 0.95;
-    // on the monitor it stands on the desk beside the stand, where nothing else is drawn
+    // on Bukesh's laptop it stands on the desk, where nothing else is drawn
     const onMonitor = target.classList.contains('bm-bezel');
-    const desk = t.y + t.h + 32 * zoom; // the stand is 24 + 8 px tall at zoom 1
+    const desk = t.y + t.h + 32 * zoom; // the laptop's base and a little air at zoom 1
     const mx = peeking ? t.x + (t.w - mw) / 2 : onMonitor ? t.x + t.w - mw * 0.35 : t.x + t.w - mw * 0.3;
     const my = peeking ? t.y - size + Math.max(2, size * 0.08) : onMonitor ? desk - size : t.y - size + 4;
     const candidates = [
@@ -90,7 +90,8 @@ const GuideView: React.FC<Omit<Props, 'line'> & { line: GuideLine; leaving: bool
       return obstacles.reduce((s, o) => s + overlap(box, o), 0) + outside * 4;
     };
     const best = candidates.reduce((a, b) => (cost(b) < cost(a) ? b : a));
-    const next = { mx, my, bx: Math.round(best.bx), by: Math.round(best.by) };
+    // on a phone no spot may be fully inside: slide the best one in rather than cut the words off
+    const next = { mx, my, bx: Math.round(clamp(best.bx, GAP, Math.max(GAP, c.width - w - GAP))), by: Math.round(clamp(best.by, GAP, Math.max(GAP, c.height - h - GAP))) };
     setPos((p) => (p && p.mx === next.mx && p.my === next.my && p.bx === next.bx && p.by === next.by ? p : next));
   });
 

@@ -10,12 +10,14 @@ interface RequestTraceProps {
   summary?: string; // why it turned out that way, in words
   waiting?: boolean; // step mode: paused after the current hop
   onNext?: () => void;
+  startOpen?: boolean;
+  touch?: boolean; // no keyboard: don't name a key
 }
 
 // The same hops the packets animate, as numbered sentences, revealed one by one
 // so the order (request in, query, answer, response out) is never ambiguous.
-export const RequestTrace: React.FC<RequestTraceProps> = ({ hops, activeIndex, running, outcome, summary, waiting, onNext }) => {
-  const [open, setOpen] = useState(true);
+export const RequestTrace: React.FC<RequestTraceProps> = ({ hops, activeIndex, running, outcome, summary, waiting, onNext, startOpen = true, touch }) => {
+  const [open, setOpen] = useState(startOpen);
   const listRef = useRef<HTMLOListElement>(null);
   const shown = running ? hops.slice(0, activeIndex + 1) : hops;
 
@@ -34,7 +36,7 @@ export const RequestTrace: React.FC<RequestTraceProps> = ({ hops, activeIndex, r
     const first = tops.find((t) => total - t <= max) ?? tops[tops.length - 1];
     list.style.height = `${total - first}px`;
     list.scrollTop = first;
-  }, [shown.length, running]);
+  }, [shown.length, running, open]);
 
   if (!hops.length && !outcome) return null;
 
@@ -68,7 +70,7 @@ export const RequestTrace: React.FC<RequestTraceProps> = ({ hops, activeIndex, r
         <div className="trace-next">
           <span>Paused</span>
           <button className="btn btn-primary btn-sm" onClick={onNext}>
-            Next <ArrowRight size={16} /> <kbd>Space</kbd>
+            Next <ArrowRight size={16} /> {!touch && <kbd>Space</kbd>}
           </button>
         </div>
       )}

@@ -31,13 +31,13 @@ export const CANVAS_CURRICULUM: LevelDefinition[] = [
     trafficControl: false,
     mechanics: { serverCapacityRps: CAP },
     goals: [
-      { kind: 'wire', from: 'node-browser', to: 'node-server-1', label: `Plug ${G}’s computer into Server 1` },
+      { kind: 'wire', from: 'node-browser', to: 'node-server-1', label: `Connect ${G}’s browser to Server 1` },
       { kind: 'wire', from: 'node-server-1', to: 'node-db-primary', label: 'Connect Server 1 to the database' },
       { kind: 'outcome', action: 'buy', status: 200, label: 'Book a berth and get 200 OK back' }
     ],
     solution: [
-      { kind: 'wire', from: 'node-browser', to: 'node-server-1', text: 'Drag from the round jack on the monitor’s right edge and drop on Server 1.' },
-      { kind: 'wire', from: 'node-server-1', to: 'node-db-primary', text: 'Drag from Server 1’s right dot and drop on PostgreSQL.' },
+      { kind: 'wire', from: 'node-browser', to: 'node-server-1', text: 'Drag from the round jack on the laptop’s right edge and drop on Server 1.', touch: `Tap the round jack on ${G}’s screen, then tap Server 1.` },
+      { kind: 'wire', from: 'node-server-1', to: 'node-db-primary', text: 'Drag from Server 1’s right dot and drop on PostgreSQL.', touch: 'Tap Server 1’s dot, then tap PostgreSQL.' },
       { kind: 'click', action: 'buy', text: `Press Book on ${G}’s screen and follow the request hop by hop.` }
     ],
     facts: [
@@ -54,7 +54,7 @@ export const CANVAS_CURRICULUM: LevelDefinition[] = [
     title: '10:00 AM: Tatkal Opens',
     subtitle: 'More requests than one server can finish',
     inOneLine: 'A server can only finish so many requests per second. When more arrive than it can finish, the extra ones pile up, and everyone behind them waits longer and longer.',
-    storyNarrative: `AC Tatkal opens at 10:00 AM sharp, and lakhs of people press Book in the same few seconds. Each booking keeps Server 1’s CPU busy for a few milliseconds, so it can finish about 250 requests per second: that is its capacity.\n\nBelow 250, requests finish as fast as they arrive. Above it the server is overloaded: every second more arrive than finish, and the extra ones wait in line in memory. Watch the crowd above ${G}’s monitor and the line in front of Server 1.\n\nLittle’s Law says the number of requests inside a system equals the arrival rate times how long each one stays. Push arrivals past capacity and the line, and so the wait, grows every second.\n\n${G}’s request joins the back of it, and once the wait reaches 10 seconds his browser gives up: \`504 Gateway Timeout\`. Nothing crashed. Server 1 is busy every millisecond, just not with ${G}.`,
+    storyNarrative: `AC Tatkal opens at 10:00 AM sharp, and lakhs of people press Book in the same few seconds. Each booking keeps Server 1’s CPU busy for a few milliseconds, so it can finish about 250 requests per second: that is its capacity.\n\nBelow 250, requests finish as fast as they arrive. Above it the server is overloaded: every second more arrive than finish, and the extra ones wait in line in memory. Watch the crowd above ${G}’s screen and the line in front of Server 1.\n\nLittle’s Law says the number of requests inside a system equals the arrival rate times how long each one stays. Push arrivals past capacity and the line, and so the wait, grows every second.\n\n${G}’s request joins the back of it, and once the wait reaches 10 seconds his browser gives up: \`504 Gateway Timeout\`. Nothing crashed. Server 1 is busy every millisecond, just not with ${G}.`,
     tryThis: 'There is no fix in this level: break it on purpose and watch how it fails.',
     introduces: ['rps', 'capacity', 'cpu', 'overload', 'timeout', 'littles-law'],
     initialNodes: [
@@ -109,10 +109,10 @@ export const CANVAS_CURRICULUM: LevelDefinition[] = [
       { kind: 'outcome', action: 'buy', status: 200, minRps: 400, label: 'Book during the rush (400+ requests per second) and get 200 OK' }
     ],
     solution: [
-      { kind: 'wire', from: 'node-browser', to: 'node-balancer', text: 'Drag from the monitor’s jack to the load balancer. The old cable comes out by itself: one jack, one cable.' },
-      { kind: 'wire', from: 'node-balancer', to: 'node-server-1', text: 'Drag from the load balancer’s right dot to Server 1.' },
-      { kind: 'wire', from: 'node-balancer', to: 'node-server-2', text: 'Drag from the load balancer’s right dot to Server 2.' },
-      { kind: 'wire', from: 'node-server-2', to: 'node-db-primary', text: 'Drag from Server 2’s right dot to PostgreSQL.' },
+      { kind: 'wire', from: 'node-browser', to: 'node-balancer', text: 'Drag from the laptop’s jack to the load balancer. The old cable comes out by itself: one jack, one cable.', touch: `Tap the jack on ${G}’s screen, then tap the load balancer. The old cable comes out by itself: one jack, one cable.` },
+      { kind: 'wire', from: 'node-balancer', to: 'node-server-1', text: 'Drag from the load balancer’s right dot to Server 1.', touch: 'Tap the load balancer’s dot, then tap Server 1.' },
+      { kind: 'wire', from: 'node-balancer', to: 'node-server-2', text: 'Drag from the load balancer’s right dot to Server 2.', touch: 'Tap the load balancer’s dot, then tap Server 2.' },
+      { kind: 'wire', from: 'node-server-2', to: 'node-db-primary', text: 'Drag from Server 2’s right dot to PostgreSQL.', touch: 'Tap Server 2’s dot, then tap PostgreSQL.' },
       { kind: 'click', action: 'buy', text: 'Press Book. If Server 1 is still clearing its old line, the next press goes to Server 2.' }
     ],
     facts: [
@@ -154,8 +154,8 @@ export const CANVAS_CURRICULUM: LevelDefinition[] = [
       { kind: 'outcome', action: 'buy', status: 200, servedBy: 'node-server-2', label: 'Get a 200 OK answered by Server 2' }
     ],
     solution: [
-      { kind: 'wire', from: 'node-server-1', to: 'node-redis', text: 'Drag from Server 1’s right dot to Redis, so the session it created is stored there.' },
-      { kind: 'wire', from: 'node-server-2', to: 'node-redis', text: 'Drag from Server 2’s right dot to Redis, so it can look sessions up there.' },
+      { kind: 'wire', from: 'node-server-1', to: 'node-redis', text: 'Drag from Server 1’s right dot to Redis, so the session it created is stored there.', touch: 'Tap Server 1’s dot, then tap Redis, so the session it created is stored there.' },
+      { kind: 'wire', from: 'node-server-2', to: 'node-redis', text: 'Drag from Server 2’s right dot to Redis, so it can look sessions up there.', touch: 'Tap Server 2’s dot, then tap Redis, so it can look sessions up there.' },
       { kind: 'click', action: 'buy', text: 'Press Book twice: round-robin sends one of them to Server 2.' }
     ],
     facts: [
@@ -193,9 +193,9 @@ export const CANVAS_CURRICULUM: LevelDefinition[] = [
       { kind: 'outcome', action: 'buy', status: 200, label: 'Book and get 200 OK' }
     ],
     solution: [
-      { kind: 'wire', from: 'node-fleet', to: 'node-pool', text: 'Drag from the fleet’s right dot to PgBouncer.' },
-      { kind: 'wire', from: 'node-pool', to: 'node-db-primary', text: 'Drag from PgBouncer’s right dot to PostgreSQL.' },
-      { kind: 'unwire', from: 'node-fleet', to: 'node-db-primary', text: 'Hover the direct fleet → PostgreSQL wire and click the ✕ in its middle.' },
+      { kind: 'wire', from: 'node-fleet', to: 'node-pool', text: 'Drag from the fleet’s right dot to PgBouncer.', touch: 'Tap the fleet’s dot, then tap PgBouncer.' },
+      { kind: 'wire', from: 'node-pool', to: 'node-db-primary', text: 'Drag from PgBouncer’s right dot to PostgreSQL.', touch: 'Tap PgBouncer’s dot, then tap PostgreSQL.' },
+      { kind: 'unwire', from: 'node-fleet', to: 'node-db-primary', text: 'Hover the direct fleet → PostgreSQL wire and click the ✕ in its middle.', touch: 'Tap the ✕ in the middle of the direct fleet → PostgreSQL wire.' },
       { kind: 'click', action: 'buy', text: 'Press Book: the query now borrows one of PgBouncer’s connections.' }
     ],
     facts: [
@@ -233,7 +233,7 @@ export const CANVAS_CURRICULUM: LevelDefinition[] = [
       { kind: 'outcome', action: 'buy', status: 200, minRps: 2000, label: 'Book a berth during the flood and get 200 OK' }
     ],
     solution: [
-      { kind: 'wire', from: 'node-fleet', to: 'node-cache', text: 'Drag from the fleet’s right dot to the Redis cache, then watch PostgreSQL’s line drain.' },
+      { kind: 'wire', from: 'node-fleet', to: 'node-cache', text: 'Drag from the fleet’s right dot to the Redis cache, then watch PostgreSQL’s line drain.', touch: 'Tap the fleet’s dot, then tap the Redis cache, and watch PostgreSQL’s line drain.' },
       { kind: 'click', action: 'browse', text: `Press Refresh next to availability on ${G}’s screen. The first time is a miss; press it again for a hit.` },
       { kind: 'click', action: 'buy', text: 'Press Book: PostgreSQL has room for bookings again.' }
     ],
@@ -271,7 +271,7 @@ export const CANVAS_CURRICULUM: LevelDefinition[] = [
       { kind: 'outcome', action: 'buy', status: 200, maxLatencyMs: 500, label: 'Book and get 200 OK in under 500 ms' }
     ],
     solution: [
-      { kind: 'wire', from: 'node-fleet', to: 'node-queue', text: 'Drag from the fleet’s right dot to the job queue.' },
+      { kind: 'wire', from: 'node-fleet', to: 'node-queue', text: 'Drag from the fleet’s right dot to the job queue.', touch: 'Tap the fleet’s dot, then tap the job queue.' },
       { kind: 'click', action: 'buy', text: 'Press Book: the answer comes back right away, and the e-ticket lands a moment later.' }
     ],
     facts: [
@@ -309,8 +309,8 @@ export const CANVAS_CURRICULUM: LevelDefinition[] = [
       { kind: 'outcome', action: 'buy', status: 200, maxLatencyMs: 200, label: 'Book and get 200 OK in under 200 ms' }
     ],
     solution: [
-      { kind: 'wire', from: 'node-fleet', to: 'node-shard-b', text: 'Drag from the fleet’s right dot to Shard B. With two shards each still holds 10.5 crore rows.' },
-      { kind: 'wire', from: 'node-fleet', to: 'node-shard-c', text: 'Drag from the fleet’s right dot to Shard C: 7 crore rows each.' },
+      { kind: 'wire', from: 'node-fleet', to: 'node-shard-b', text: 'Drag from the fleet’s right dot to Shard B. With two shards each still holds 10.5 crore rows.', touch: 'Tap the fleet’s dot, then tap Shard B. With two shards each still holds 10.5 crore rows.' },
+      { kind: 'wire', from: 'node-fleet', to: 'node-shard-c', text: 'Drag from the fleet’s right dot to Shard C: 7 crore rows each.', touch: 'Tap the fleet’s dot, then tap Shard C: 7 crore rows each.' },
       { kind: 'click', action: 'buy', text: 'Press Book and watch 42 % 3 pick Shard A.' }
     ],
     facts: [

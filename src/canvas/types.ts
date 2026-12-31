@@ -84,8 +84,9 @@ export type LevelGoal =
     };
 
 export type SolutionStep =
-  | { kind: 'wire'; from: string; to: string; text: string }
-  | { kind: 'unwire'; from: string; to: string; text: string }
+  // touch: the same step worded for a phone, where you tap instead of drag
+  | { kind: 'wire'; from: string; to: string; text: string; touch?: string }
+  | { kind: 'unwire'; from: string; to: string; text: string; touch?: string }
   | { kind: 'traffic'; rps: number; text: string }
   | { kind: 'click'; action: ClientAction; text: string };
 

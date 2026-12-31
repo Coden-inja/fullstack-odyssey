@@ -13,10 +13,14 @@ import {
   ChevronDown,
   Check,
   Pause,
-  Clock
+  Clock,
+  BookOpen,
+  Play
 } from 'lucide-react';
 import { CanvasNode, CanvasWire, ClientAction, LevelGoal, NodeType, SolutionStep, WirePacket } from './types';
 import { CANVAS_CURRICULUM } from './data/curriculum';
+import { STACK_W, Slot, stackLayout } from './data/phoneLayout';
+import { PHONE, PORTRAIT, TOUCH, useMedia } from './utils/useMedia';
 import { CONCEPTS, conceptById, conceptsUpTo } from './data/concepts';
 import { Hop, SimResult, deriveMetrics, simulateRequest, trafficTargets } from './sim/engine';
 import { FlowState, TIME_SCALE, TIMEOUT_S, crowdTotals, emptyFlow, stepFlow } from './sim/flow';
@@ -49,6 +53,18 @@ if ((import.meta as any).env?.DEV) {
 // How long one hop is on screen. Every hop is: packet travels the wire, then the
 // receiving node shows what it's doing. 'step' additionally waits for "Next step".
 const TRACE_RESERVE = 160; // px kept free under the nodes for the request-trace panel (see .trace in workbench.css)
+
+// Phones: what sits at the bottom of the canvas, and so how much of it the camera must keep clear
+const PHONE_TRACE = 56; // the collapsed trace header + margins
+const PHONE_SIDE = 316; // landscape: cards and trace sit on the right instead (.is-wide in workbench.css)
+const DRAG_PX = 8; // a finger that moved less than this was a tap
+
+interface Box {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
 
 type Speed = 'step' | 'slow' | 'normal';
 const PACE: Record<Speed, { travel: number; minHold: number }> = {
@@ -119,6 +135,7 @@ export const CanvasWorkbench: React.FC = () => {
     sourcePortId: string;
     isOutput: boolean;
     currentMousePos: { x: number; y: number };
+    armed?: boolean; // touch: the dot was tapped, the next tap on a card connects it
   } | null>(null);
   const [codeNodeId, setCodeNodeId] = useState<string | null>(null);
   const [toast, setToast] = useState<Toast>(null);
@@ -160,6 +177,15 @@ export const CanvasWorkbench: React.FC = () => {
   }, []);
   const [ticketOpen, setTicketOpen] = useState<null | 'view' | 'finale'>(null);
   const [ticketBefore, setTicketBefore] = useState(0); // levels cleared before the one just cleared
+
+  // phone: the lesson and the canvas each get the whole screen; in portrait the cards stack
+  const compact = useMedia(PHONE);
+  const portrait = useMedia(PORTRAIT);
+  const touch = useMedia(TOUCH);
+  const stacked = compact && portrait;
+  const [lesson, setLesson] = useState(true); // phone only: the lesson is open over the canvas
+  const [gliding, setGliding] = useState(false); // the camera is moving by itself
+  const overview = useRef(false); // Fit alternates between the whole system and the close view
 
   const canvasRef = useRef<HTMLDivElement>(null);
   const planeRef = useRef<HTMLDivElement>(null);
@@ -204,6 +230,7 @@ export const CanvasWorkbench: React.FC = () => {
 
   useEffect(() => {
     loadLevel(actIndex);
+    setLesson(true);
     store.set('odyssey_level', actIndex);
   }, [actIndex, loadLevel]);
 
@@ -285,6 +312,23 @@ export const CanvasWorkbench: React.FC = () => {
     return () => clearInterval(t);
   }, []);
 
+  // ── phone, portrait: stack the cards, by their real heights ─────────────
+  // Heights only grow within a level (a card gains rows as its line builds), so nothing bounces.
+  const [slots, setSlots] = useState<Record<string, Slot>>(() => stackLayout(level.levelNumber, {}));
+  const heights = useRef<{ level: number; h: Record<string, number> }>({ level: 0, h: {} });
+  useLayoutEffect(() => {
+    const plane = planeRef.current;
+    if (!stacked || !plane || run) return;
+    if (heights.current.level !== level.levelNumber) heights.current = { level: level.levelNumber, h: {} };
+    const h = heights.current.h;
+    plane.querySelectorAll<HTMLElement>('[data-node-wrap]').forEach((el) => {
+      const id = el.dataset.nodeWrap!;
+      h[id] = Math.max(h[id] ?? 0, el.offsetHeight);
+    });
+    const next = stackLayout(level.levelNumber, h);
+    setSlots((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next));
+  });
+
   // ── measured port positions (wire endpoints) ────────────────────────────
   const [portPositions, setPortPositions] = useState<Record<string, { x: number; y: number }>>({});
   useLayoutEffect(() => {
@@ -307,9 +351,10 @@ export const CanvasWorkbench: React.FC = () => {
     const vp = canvasRef.current;
     const plane = planeRef.current;
     if (!vp || !plane || !fitNonce) return;
+    if (compact) return phoneView(overview.current);
     const vr = vp.getBoundingClientRect();
-    // the monitor stand hangs below its card, so measure it too
-    const boxes = [...plane.querySelectorAll<HTMLElement>('.canvas-node-wrapper, .bm-stand')].map((el) => el.getBoundingClientRect());
+    // the laptop's base is wider than its screen, so measure it too
+    const boxes = [...plane.querySelectorAll<HTMLElement>('.canvas-node-wrapper, .bm-base')].map((el) => el.getBoundingClientRect());
     if (!boxes.length) return;
     const toCanvas = (x: number, y: number) => ({ x: (x - vr.left - pan.x) / zoom, y: (y - vr.top - pan.y) / zoom });
     const tl = boxes.map((b) => toCanvas(b.left, b.top));
@@ -343,6 +388,101 @@ export const CanvasWorkbench: React.FC = () => {
     ro.observe(dock);
     return () => ro.disconnect();
   }, []);
+
+  // ── phone camera ────────────────────────────────────────────────────────
+  // Sizes come from offset*, not getBoundingClientRect: they stay right while the plane glides.
+  const boxOf = (el: HTMLElement): Box => {
+    const b = { x: 0, y: 0, w: el.offsetWidth, h: el.offsetHeight };
+    for (let e: HTMLElement | null = el; e && e !== planeRef.current; e = e.offsetParent as HTMLElement | null) {
+      b.x += e.offsetLeft;
+      b.y += e.offsetTop;
+    }
+    return b;
+  };
+  const nodeBox = (id: string): Box | null => {
+    const wrap = planeRef.current?.querySelector<HTMLElement>(`[data-node-wrap="${id}"]`);
+    const el = wrap?.querySelector<HTMLElement>('.bm-bezel') ?? wrap;
+    return el ? boxOf(el) : null;
+  };
+  // Bukesh's screen, with the button that matters winning if the whole screen doesn't fit
+  const screenAt = (id: string, action: ClientAction): Box[] => {
+    const screen = nodeBox(id);
+    const btn = action === 'browse' && planeRef.current?.querySelector<HTMLElement>('.bm-refresh');
+    return [screen, btn ? boxOf(btn) : null].filter((b): b is Box => !!b);
+  };
+  const visibleArea = (inset: number) => {
+    const vp = canvasRef.current!;
+    const dock = vp.querySelector<HTMLElement>('.dock');
+    const t = (dock ? dock.offsetTop + dock.offsetHeight : 0) + 16;
+    return stacked
+      ? { t, b: vp.clientHeight - inset - 16, l: 12, r: vp.clientWidth - 12 }
+      : { t: t - 8, b: vp.clientHeight - 16, l: 16, r: vp.clientWidth - PHONE_SIDE };
+  };
+  // the hint or result card is as tall as its text, so ask it
+  const cardInset = () => (canvasRef.current?.querySelector<HTMLElement>('.hint-card')?.offsetHeight ?? PHONE_TRACE) + 8;
+  const glideTimer = useRef<number>();
+  const glide = (p: { x: number; y: number }) => {
+    if (Math.abs(p.x - pan.x) < 1 && Math.abs(p.y - pan.y) < 1) return;
+    setGliding(true);
+    setPan(p);
+    clearTimeout(glideTimer.current);
+    glideTimer.current = window.setTimeout(() => setGliding(false), 380);
+  };
+  useEffect(() => () => clearTimeout(glideTimer.current), []);
+
+  // Move the view just enough to show `boxes`; if they don't fit together, the last one wins.
+  // A box taller than the view shows its bottom: on the monitor that is Book and the answer.
+  const reveal = (boxes: Box[], inset: number) => {
+    const v = visibleArea(inset);
+    const union = (bs: Box[]) => {
+      const x = Math.min(...bs.map((b) => b.x));
+      const y = Math.min(...bs.map((b) => b.y));
+      return { x, y, w: Math.max(...bs.map((b) => b.x + b.w)) - x, h: Math.max(...bs.map((b) => b.y + b.h)) - y };
+    };
+    const all = union(boxes);
+    const fits = all.h * zoom <= v.b - v.t && all.w * zoom <= v.r - v.l;
+    const u = fits ? all : boxes[boxes.length - 1];
+    const axis = (at: number, from: number, size: number, lo: number, hi: number) => {
+      const a = from * zoom + at;
+      const b = a + size * zoom;
+      if (b > hi || size * zoom > hi - lo) return at + hi - b;
+      return a < lo ? at + lo - a : at;
+    };
+    glide({ x: axis(pan.x, u.x, u.w, v.l, v.r), y: axis(pan.y, u.y, u.h, v.t, v.b) });
+  };
+
+  // the opening view (the monitor, readable), or the whole system at once
+  const phoneView = (whole: boolean) => {
+    const vp = canvasRef.current!;
+    const wraps = [...planeRef.current!.querySelectorAll<HTMLElement>('[data-node-wrap]')].map(boxOf);
+    const monitorId = nodes.find((n) => n.type === 'browser')?.id;
+    const monitor = monitorId && nodeBox(monitorId);
+    if (!wraps.length || !monitor) return;
+    const v = visibleArea(run || lastRun ? PHONE_TRACE : 0);
+    const x0 = Math.min(...wraps.map((b) => b.x));
+    const x1 = Math.max(...wraps.map((b) => b.x + b.w));
+    const y0 = Math.min(...wraps.map((b) => b.y));
+    const y1 = Math.max(...wraps.map((b) => b.y + b.h));
+    if (whole) {
+      const z = Math.max(0.25, Math.min(1, (v.r - v.l) / (x1 - x0), (v.b - v.t) / (y1 - y0)));
+      setZoom(z);
+      setPan({ x: (vp.clientWidth - (x0 + x1) * z) / 2, y: v.t - y0 * z });
+    } else if (stacked) {
+      const z = Math.min(1.15, (vp.clientWidth - 16) / STACK_W);
+      setZoom(z);
+      // from the top if everything down to Book fits, otherwise the monitor's bottom edge
+      setPan({ x: (vp.clientWidth - STACK_W * z) / 2, y: Math.min(v.t - y0 * z, v.b - (monitor.y + monitor.h) * z) });
+    } else {
+      const z = Math.max(0.55, Math.min(1, (v.b - v.t) / monitor.h));
+      setZoom(z);
+      setPan({ x: v.l + (24 - x0) * z, y: v.b - (monitor.y + monitor.h) * z });
+    }
+  };
+
+  useEffect(() => {
+    overview.current = false;
+    setFitNonce((n) => n + 1);
+  }, [compact, stacked]);
 
   useEffect(() => {
     let t: number | undefined;
@@ -510,6 +650,21 @@ export const CanvasWorkbench: React.FC = () => {
   const guideLine: GuideLine | null = run && activity ? { nodeId: activity.nodeId, pose: 'peek', text: sentence(activity.text) } : null;
   // after a request: its own card, so it is never mistaken for part of the system
   const outcomeGoal = level.goals.find((g) => g.kind === 'outcome');
+  // Phone: the camera goes where the request is, then back to Bukesh's screen for the answer
+  const hopIdx = run ? run.idx : -1;
+  useEffect(() => {
+    if (!compact) return;
+    if (run) {
+      const hop = run.hops[hopIdx];
+      const wire = hop && wires.find((w) => w.id === hop.wireId);
+      const to = wire && nodeBox(hop.reverse ? wire.sourceNodeId : wire.targetNodeId);
+      if (to) reveal([to], PHONE_TRACE);
+    } else if (lastRun && browserId) {
+      const boxes = screenAt(browserId, lastRun.action);
+      if (boxes.length) reveal(boxes, cardInset());
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [compact, run?.id, hopIdx]);
   const wantStatus = outcomeGoal && outcomeGoal.kind === 'outcome' ? outcomeGoal.status : 200;
   const resultCard = !run && lastRun && guideOpen && !hintMode && !intro && !ticketOpen && !cleared ? lastRun.result : null;
 
@@ -569,6 +724,9 @@ export const CanvasWorkbench: React.FC = () => {
   }, [isComplete, run]);
 
   // ── wiring ──────────────────────────────────────────────────────────────
+  const dropAt = (clientX: number, clientY: number) =>
+    document.elementFromPoint(clientX, clientY)?.closest<HTMLElement>('[data-node-wrap]')?.dataset.nodeWrap ?? null;
+
   const toCanvasPoint = (clientX: number, clientY: number) => {
     const rect = canvasRef.current!.getBoundingClientRect();
     return { x: (clientX - rect.left - pan.x) / zoom, y: (clientY - rect.top - pan.y) / zoom };
@@ -598,7 +756,7 @@ export const CanvasWorkbench: React.FC = () => {
       const old = wires.find((w) => w.sourceNodeId === src.id);
       if (old) {
         next = wires.filter((w) => w !== old);
-        note = ` ${PERSONA.name}’s computer has one network jack, so the cable came out of ${nodes.find((n) => n.id === old.targetNodeId)?.title}.`;
+        note = ` ${PERSONA.name}’s browser has one network jack, so the cable came out of ${nodes.find((n) => n.id === old.targetNodeId)?.title}.`;
       }
     }
     const wire: CanvasWire = {
@@ -625,14 +783,24 @@ export const CanvasWorkbench: React.FC = () => {
     });
   };
 
-  const handleStartWire = (nodeId: string, portId: string, isOutput: boolean, e: React.MouseEvent) => {
+  const handleStartWire = (nodeId: string, portId: string, isOutput: boolean, e: React.PointerEvent) => {
+    // a dot was tapped before: this press is the other end, resolved when the finger lifts
+    if (pendingWire?.armed && pendingWire.sourceNodeId !== nodeId) {
+      gesture.current = { kind: 'tap', x: e.clientX, y: e.clientY };
+      return;
+    }
+    gesture.current = { kind: 'wire', x: e.clientX, y: e.clientY };
     setPendingWire({ sourceNodeId: nodeId, sourcePortId: portId, isOutput, currentMousePos: toCanvasPoint(e.clientX, e.clientY) });
   };
 
   const handleEndWire = (targetNodeId: string) => {
     if (!pendingWire) return;
-    const from = pendingWire.isOutput ? pendingWire.sourceNodeId : targetNodeId;
-    const to = pendingWire.isOutput ? targetNodeId : pendingWire.sourceNodeId;
+    let from = pendingWire.isOutput ? pendingWire.sourceNodeId : targetNodeId;
+    let to = pendingWire.isOutput ? targetNodeId : pendingWire.sourceNodeId;
+    // On touch the two dots of a card are easy to mix up: if only the other direction works, use it
+    const a = nodes.find((n) => n.id === from);
+    const b = nodes.find((n) => n.id === to);
+    if (touch && a && b && !validateSystemWire(a, '', b, '').valid && validateSystemWire(b, '', a, '').valid) [from, to] = [to, from];
     setPendingWire(null);
     connect(from, to);
   };
@@ -641,9 +809,60 @@ export const CanvasWorkbench: React.FC = () => {
   // Nodes stay where the level puts them: the lesson is the wiring, not the layout.
   // The view can still pan and zoom, to read a card up close on a small screen.
   const panning = useRef<{ x: number; y: number } | null>(null);
+  // Touch: one finger pans (from anywhere, cards included), draws a wire from a dot, or taps;
+  // two fingers zoom. A finger only starts panning after DRAG_PX, so buttons on cards still work.
+  const gesture = useRef<{ kind: 'tap' | 'pan' | 'wire'; x: number; y: number; moved?: boolean } | null>(null);
+  const fingers = useRef(new Map<number, { x: number; y: number }>());
+  const pinch = useRef<{ dist: number; zoom: number; at: { x: number; y: number } } | null>(null);
+  const swallowClick = useRef(false); // the tap that finished a wire must not also press what is under it
 
-  const handleMouseMove = (e: React.MouseEvent) => {
-    if (panning.current) {
+  const pinchState = () => {
+    const [a, b] = [...fingers.current.values()];
+    const rect = canvasRef.current!.getBoundingClientRect();
+    return { dist: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)), mx: (a.x + b.x) / 2 - rect.left, my: (a.y + b.y) / 2 - rect.top };
+  };
+
+  const onCanvas = (t: Element) => t === canvasRef.current || !!planeRef.current?.contains(t);
+
+  const handleFingerDown = (e: React.PointerEvent) => {
+    swallowClick.current = false;
+    if (e.pointerType !== 'touch' || !onCanvas(e.target as Element)) return;
+    setGliding(false);
+    fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (fingers.current.size === 2) {
+      const { dist, mx, my } = pinchState();
+      pinch.current = { dist, zoom, at: { x: (mx - pan.x) / zoom, y: (my - pan.y) / zoom } };
+      gesture.current = null;
+      panning.current = null;
+      setPendingWire((w) => (w?.armed ? w : null));
+    } else if (fingers.current.size === 1) {
+      gesture.current = { kind: 'tap', x: e.clientX, y: e.clientY };
+      panning.current = { x: e.clientX - pan.x, y: e.clientY - pan.y };
+    }
+  };
+
+  const handlePointerMove = (e: React.PointerEvent) => {
+    if (e.pointerType === 'touch') {
+      if (!fingers.current.has(e.pointerId)) return;
+      fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      const p = pinch.current;
+      if (p && fingers.current.size === 2) {
+        const { dist, mx, my } = pinchState();
+        const z = Math.max(0.25, Math.min(1.6, (p.zoom * dist) / p.dist));
+        setZoom(z);
+        setPan({ x: mx - p.at.x * z, y: my - p.at.y * z });
+        return;
+      }
+      const g = gesture.current;
+      if (!g || p) return;
+      if (!g.moved && Math.hypot(e.clientX - g.x, e.clientY - g.y) < DRAG_PX) return;
+      g.moved = true;
+      if (g.kind === 'tap') g.kind = 'pan';
+      if (g.kind === 'pan') {
+        if (panning.current) setPan({ x: e.clientX - panning.current.x, y: e.clientY - panning.current.y });
+        return;
+      }
+    } else if (panning.current) {
       setPan({ x: e.clientX - panning.current.x, y: e.clientY - panning.current.y });
       return;
     }
@@ -653,9 +872,35 @@ export const CanvasWorkbench: React.FC = () => {
     }
   };
 
-  const handleMouseUp = () => {
+  const handlePointerUp = (e: React.PointerEvent) => {
+    if (e.pointerType === 'touch') {
+      if (!fingers.current.delete(e.pointerId)) return;
+      if (pinch.current) {
+        if (!fingers.current.size) pinch.current = null;
+        return;
+      }
+    }
+    const g = gesture.current;
+    gesture.current = null;
     panning.current = null;
-    if (pendingWire) setPendingWire(null); // released on empty canvas: cancel quietly
+    if (!pendingWire) return;
+    if (e.pointerType !== 'mouse' && g?.kind === 'pan') return; // moved the view to find the other card
+    if (e.pointerType !== 'mouse' && g?.kind === 'wire' && !g.moved) {
+      setPendingWire({ ...pendingWire, armed: true });
+      return;
+    }
+    if (pendingWire.armed) swallowClick.current = true;
+    const target = dropAt(e.clientX, e.clientY);
+    if (target) handleEndWire(target);
+    else setPendingWire(null); // released on empty canvas: cancel quietly
+  };
+
+  const handlePointerCancel = (e: React.PointerEvent) => {
+    fingers.current.delete(e.pointerId);
+    if (!fingers.current.size) pinch.current = null;
+    gesture.current = null;
+    panning.current = null;
+    setPendingWire((w) => (w?.armed ? w : null));
   };
 
   const zoomAround = (factor: number, cx?: number, cy?: number) => {
@@ -726,6 +971,32 @@ export const CanvasWorkbench: React.FC = () => {
     return p ? { from: p } : null;
   };
 
+  // Phone: bring the current hint step into view (both dots of a wire if they fit, else the target)
+  const hintStep = hintMode && !isComplete ? level.solution.findIndex((s) => !stepDone(s)) : -1;
+  useEffect(() => {
+    if (!compact || run || hintStep < 0) return;
+    const s = level.solution[hintStep];
+    const id = s.kind === 'wire' || s.kind === 'unwire' ? s.to : s.kind === 'click' ? browserId : null;
+    const target = id ? nodeBox(id) : null;
+    if (!target) return;
+    const around = (key: string | undefined, w: number, h: number): Box[] => {
+      const p = key && portPositions[key];
+      return p ? [{ x: p.x - w / 2, y: p.y - h / 2, w, h }] : [];
+    };
+    const portOf = (nodeId: string, dir: string) => Object.keys(portPositions).find((k) => k.startsWith(`${nodeId}:${dir}:`));
+    if (s.kind === 'click') reveal(screenAt(browserId!, s.action), cardInset());
+    else if (s.kind !== 'traffic') {
+      const from = around(portOf(s.from, 'out'), 40, 80);
+      const to = around(portOf(s.to, 'in'), 40, 80);
+      const armed = s.kind === 'wire' && pendingWire?.armed; // the dot is tapped: now the other card matters
+      // cutting a wire: the ✕ in its middle is what has to be on screen
+      const mid = s.kind === 'unwire' && from[0] && to[0] ? [{ ...from[0], x: (from[0].x + to[0].x) / 2, y: (from[0].y + to[0].y) / 2 }] : [];
+      const boxes = armed ? [...from, ...to] : [...to, ...from, ...mid];
+      if (boxes.length) reveal(boxes, cardInset());
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [compact, hintStep, !run, !!pendingWire?.armed]);
+
   const applyStepImpl = (s: SolutionStep) => {
     if (s.kind === 'wire') connect(s.from, s.to);
     else if (s.kind === 'unwire') {
@@ -750,8 +1021,35 @@ export const CanvasWorkbench: React.FC = () => {
   const allSoFar = conceptsUpTo(level.levelNumber);
   const fact = level.facts[0];
 
+  // phone: cards sit where phoneLayout puts them; everything below reads positions from here
+  const placed = stacked ? nodes.map((n) => (slots[n.id] ? { ...n, position: { x: slots[n.id].x, y: slots[n.id].y } } : n)) : nodes;
+  const nextGoal = level.goals[goalStates.indexOf(false)];
+  const openHint = (mode: 'hint' | 'autosolve') => {
+    setLesson(false);
+    setGuideOpen(false);
+    setHintMode((m) => (m === mode && mode === 'hint' && !lesson ? null : mode));
+  };
+  const armedFrom = pendingWire?.armed ? nodes.find((n) => n.id === pendingWire.sourceNodeId) : undefined;
+  // one card at a time at the bottom of a phone screen, but never without the Next button
+  // phone: a confirmation goes in the bottom bar, where it can't cover the next dot to tap
+  const barToast = compact && toast && toast.type !== 'error' ? toast : null;
+  const showTrace = traceRun && (!compact || !!run?.waiting || !(resultCard || hintMode));
+
   return (
-    <div className="wb" onMouseMove={handleMouseMove} onMouseUp={handleMouseUp} onMouseLeave={handleMouseUp}>
+    <div
+      className={`wb ${compact ? 'is-compact' : ''} ${stacked ? 'is-stacked' : compact ? 'is-wide' : ''} ${compact && lesson ? 'is-lesson' : ''}`}
+      onPointerDownCapture={handleFingerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={handlePointerUp}
+      onPointerCancel={handlePointerCancel}
+      onPointerLeave={(e) => e.pointerType === 'mouse' && handlePointerUp(e)}
+      onClickCapture={(e) => {
+        if (!swallowClick.current) return;
+        swallowClick.current = false;
+        e.preventDefault();
+        e.stopPropagation();
+      }}
+    >
       <header className="wb-nav">
         <div className="wb-brand">
           <Wordmark />
@@ -832,10 +1130,10 @@ export const CanvasWorkbench: React.FC = () => {
               </div>
             ) : (
               <div className="goal-actions">
-                <button className={`btn ${hintMode === 'hint' ? 'is-on' : ''}`} onClick={() => setHintMode((m) => (m === 'hint' ? null : 'hint'))}>
+                <button className={`btn ${hintMode === 'hint' ? 'is-on' : ''}`} disabled={compact && !!run} onClick={() => openHint('hint')}>
                   <Lightbulb size={16} /> Hint
                 </button>
-                <button className={`btn ${hintMode === 'autosolve' ? 'is-on' : ''}`} onClick={() => setHintMode('autosolve')}>
+                <button className={`btn ${hintMode === 'autosolve' ? 'is-on' : ''}`} disabled={compact && !!run} onClick={() => openHint('autosolve')}>
                   <Wand2 size={16} /> Solve
                 </button>
               </div>
@@ -899,8 +1197,9 @@ export const CanvasWorkbench: React.FC = () => {
         <main
           className={`wb-canvas ${pendingWire ? 'is-wiring' : ''}`}
           ref={canvasRef}
-          onMouseDown={(e) => {
+          onPointerDown={(e) => {
             const t = e.target as Element;
+            if (e.pointerType === 'touch') return; // see handleFingerDown
             if (t === canvasRef.current || t === planeRef.current || t.tagName === 'svg') {
               panning.current = { x: e.clientX - pan.x, y: e.clientY - pan.y };
             }
@@ -912,12 +1211,13 @@ export const CanvasWorkbench: React.FC = () => {
             zoomAround(e.deltaY < 0 ? 1.08 : 1 / 1.08, e.clientX - rect.left, e.clientY - rect.top);
           }}
         >
-          <div className="canvas-transform-plane" ref={planeRef} style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }}>
+          <div className={`canvas-transform-plane ${gliding ? 'is-gliding' : ''}`} ref={planeRef} style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }}>
             <WireRenderer
               wires={wires}
-              nodes={nodes}
+              nodes={placed}
               packets={packets}
-              pendingWire={pendingWire}
+              vertical={stacked}
+              pendingWire={pendingWire?.armed ? null : pendingWire}
               onDeleteWire={disconnect}
               portPositions={portPositions}
               justConnectedId={justConnected}
@@ -925,16 +1225,16 @@ export const CanvasWorkbench: React.FC = () => {
               flows={level.trafficControl ? flow.link : undefined}
               dotScale={dotScale}
             />
-            {nodes.map((node) => (
+            {placed.map((node) => (
               <div
                 key={node.id}
                 className="canvas-node-wrapper"
                 data-node-wrap={node.id}
-                style={{ left: node.position.x, top: node.position.y }}
-                onMouseDown={(e) => e.stopPropagation()}
+                style={{ left: node.position.x, top: node.position.y, width: stacked ? slots[node.id]?.w : undefined }}
               >
                 {node.type === 'browser' ? (
                   <BrowserMonitor
+                    device={stacked ? 'phone' : 'laptop'}
                     node={node}
                     levelNumber={level.levelNumber}
                     mechanics={mech}
@@ -946,7 +1246,6 @@ export const CanvasWorkbench: React.FC = () => {
                     onAction={startRequest}
                     onSelectBerth={(berth) => setClient((c) => ({ ...c, berth }))}
                     onStartWire={handleStartWire}
-                    onEndWire={handleEndWire}
                     onOpenCode={setCodeNodeId}
                   />
                 ) : (
@@ -961,13 +1260,12 @@ export const CanvasWorkbench: React.FC = () => {
                     isPendingWireActive={!!pendingWire}
                     highlighted={refNode === node.id}
                     onStartWire={handleStartWire}
-                    onEndWire={handleEndWire}
                     onOpenCode={setCodeNodeId}
                   />
                 )}
               </div>
             ))}
-            <WireRenderer wires={wires} nodes={nodes} packets={packets} pendingWire={null} portPositions={portPositions} layer="packets" />
+            <WireRenderer wires={wires} nodes={placed} packets={packets} vertical={stacked} pendingWire={null} portPositions={portPositions} layer="packets" />
           </div>
 
           <div className="dock" onMouseDown={(e) => e.stopPropagation()}>
@@ -1020,13 +1318,16 @@ export const CanvasWorkbench: React.FC = () => {
               </label>
             )}
             <div className="dock-group">
-              <button className="icon-btn icon-btn-sm" onClick={() => setFitNonce((n) => n + 1)} title="Fit">
+              <button className="icon-btn icon-btn-sm" onClick={() => {
+                  overview.current = compact && !overview.current;
+                  setFitNonce((n) => n + 1);
+                }} title="Fit" aria-label="Fit">
                 <Scan size={16} />
               </button>
             </div>
           </div>
 
-          {toast && (
+          {toast && !barToast && (
             <div className={`toast toast-${toast.type}`} role="status" onMouseDown={(e) => e.stopPropagation()}>
               {toast.type === 'error' ? <AlertCircle size={16} /> : toast.type === 'success' ? <CheckCircle2 size={16} /> : <Info size={16} />}
               <div className="toast-body">
@@ -1039,8 +1340,11 @@ export const CanvasWorkbench: React.FC = () => {
             </div>
           )}
 
-          {traceRun && (
+          {traceRun && showTrace && (
             <RequestTrace
+              key={compact ? 'phone' : 'wide'}
+              startOpen={!compact}
+              touch={touch}
               hops={traceRun.hops}
               activeIndex={run ? activeIdx : -1}
               running={!!run}
@@ -1054,6 +1358,7 @@ export const CanvasWorkbench: React.FC = () => {
             <GuidedHandHint
               steps={level.solution}
               mode={hintMode}
+              touch={touch}
               isDone={stepDone}
               locate={locate}
               busy={!!run}
@@ -1111,9 +1416,60 @@ export const CanvasWorkbench: React.FC = () => {
               onClose={() => setTicketOpen(null)}
             />
           )}
-          {intro && <Intro onStart={endIntro} />}
+          {intro && <Intro onStart={endIntro} touch={touch} />}
         </main>
       </div>
+
+      {/* phone: one bar at the thumb, always the next thing to do */}
+      {compact && (
+        <footer className="play-bar">
+          {lesson ? (
+            <button className="btn btn-primary play-main" onClick={() => setLesson(false)}>
+              <Play size={16} /> Play
+            </button>
+          ) : armedFrom ? (
+            <>
+              <p className="play-goal" role="status">
+                Now tap the card to connect to {armedFrom.type === 'browser' ? `${PERSONA.name}’s browser` : armedFrom.title}.
+              </p>
+              <button className="btn" onClick={() => setPendingWire(null)}>
+                Cancel
+              </button>
+            </>
+          ) : (
+            <>
+              <button className="btn" onClick={() => setLesson(true)}>
+                <BookOpen size={16} /> Lesson
+              </button>
+              <p className="play-goal">
+                {barToast ? (
+                  <span role="status" className={barToast.type === 'success' ? 'tone-ok' : ''}>
+                    {barToast.type === 'success' ? barToast.message : `${barToast.title}. ${barToast.message ?? ''}`}
+                  </span>
+                ) : (
+                  <>
+                    <span className="side-count">
+                      {doneCount}/{level.goals.length}
+                    </span>{' '}
+                    {isComplete ? 'Level cleared.' : nextGoal?.label}
+                  </>
+                )}
+              </p>
+              {isComplete && actIndex < CANVAS_CURRICULUM.length - 1 ? (
+                <button className="btn btn-primary" onClick={() => setActIndex((i) => i + 1)}>
+                  Next <ArrowRight size={16} />
+                </button>
+              ) : (
+                !isComplete && (
+                  <button className={`btn ${hintMode === 'hint' ? 'is-on' : ''}`} disabled={!!run} onClick={() => openHint('hint')}>
+                    <Lightbulb size={16} /> Hint
+                  </button>
+                )
+              )}
+            </>
+          )}
+        </footer>
+      )}
     </div>
   );
 };

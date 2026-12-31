@@ -84,6 +84,17 @@ Sizes: body 15 and 13; h1 24; h2 18; h3 15/600.
 - The dock wraps on narrow canvases. Its real bottom edge is published as `--dock-bottom`; fit-to-screen and the toast position read it. The bottom strip (`TRACE_RESERVE`, 160px) is kept free of nodes, so the hint card (left) and the trace (right) live there. The trace is on the right because the left of the canvas always holds Bukesh's computer. If the graph only fits at the minimum zoom, fit pins it to the top-left instead of centring it, so nothing slides under the dock.
 - The monitor's network jack and the node ports are anchored to the top of their cards, not to the middle, so they stay put when the result block appears and the card grows.
 
+## Phone (December 2026)
+
+A phone is 760px wide or less, or a touch screen 480px tall or less (`utils/useMedia.ts`, which sets `.is-compact`; CSS reads the class, not its own media query).
+
+- The lesson and the canvas each get the whole screen. A bar at the bottom switches between them and always holds the next goal and Hint. Every level opens on its lesson.
+- Upright (`.is-stacked`), cards stack in the order a request travels and wires run top to bottom. Rows are set per level in `data/phoneLayout.ts`; sides are picked so no wire hides behind a card it does not connect to. Sideways (`.is-wide`), the desktop layout stays and the floating cards sit on the right.
+- Text stays readable instead of fitting everything: the camera follows the request, the hint and the answer. Fit switches between the whole system and the close view.
+- Touch: tap a dot, then tap a card (dragging works too). One finger pans from anywhere, two fingers zoom. Dots have a 48px touch area. The ✕ on a wire is always visible, as there is no hover.
+- One floating card at a time. "Connected" messages go in the bottom bar, so they never cover the next dot; only errors float.
+- Hint steps that say drag or hover have a `touch` wording in `curriculum.ts`.
+
 ## Decisions made during the redesign
 
 - Dark mode and its toggle removed (rule 17: light only).
@@ -96,10 +107,10 @@ Sizes: body 15 and 13; h1 24; h2 18; h3 15/600.
 - This pop-up is the one decorative motion we keep (an exception to rule 16), because it also shows where the request is.
 - After a request, a result card at bottom-left holds the mascot (congrats or confused, 96px), the status and time, and one plain sentence on what happened. Explanations live there and in the mascot's lines, never on Bukesh's screen.
 - Cards on the canvas no longer drag. Each level places its nodes, and the lesson is the wiring, so moving cards had no purpose and could tangle the wires. The view still pans and zooms: on a small screen the graph is shrunk and you may need to read a card up close. Fit puts it back.
-- First visit: the problem types itself out on a full light page (`Intro.tsx`): "9:59 AM.", who Bukesh is, lakhs pressing Book at 10:00, one server, then "Keep it alive. Break it first, then fix it." About 35 characters a second with a beat between lines; the caret marks where the typing is. Any key or click finishes it at once; with reduced motion it is all there from the start. Start Level 1 then shows with the mascot. It replaced the five-step control tour (the sidebar's Try this, Hint and Solve already teach the controls). Seen once (`odyssey_toured`).
+- First visit: the problem types itself out on a full light page (`Intro.tsx`): "9:59 AM.", who Bukesh is, lakhs pressing Book at 10:00, one server, then "Keep it alive. Break it first, then fix it." About 35 characters a second with a beat between lines; the caret marks where the typing is. Every letter is laid out from the start and the caret takes no space, so nothing moves while it types. Any key or click finishes it at once; with reduced motion it is all there from the start. Start Level 1 then shows with the mascot. It replaced the five-step control tour (the sidebar's Try this, Hint and Solve already teach the controls). Seen once (`odyssey_toured`).
 - The seat map is the inside of a train coach from above: per bay, two facing benches of lower, middle and upper berths from the window to the aisle, and the two side berths across the aisle. Each seat shows its number and type letter (L, M, U, SL, SU), so the player sees window, aisle or middle before booking. It is taller than wide, which fits many berths in little width.
 - Level stories are split into one paragraph per beat (scene, why it breaks, fix, catch) with blank lines in `storyNarrative`; domain notation is wrapped in backticks and rendered in mono; the sentence that tells the player what to do moved to `tryThis`, shown beside the goals; naming a node in the story outlines it on the canvas. The words themselves are unchanged.
-- Bukesh's computer is a desktop monitor, about 16:10 (460px wide), with a stand. Inside, a real browser: one bar with back, forward, reload (a spinner while loading), the address and window buttons. The page is only what the booking site would show: the coach map, the train, the berth and fare, Book now, and under it the site's own short message ("Booking confirmed…", "No internet…"). No DevTools, no explanations. The message slot is always reserved, so the screen never changes size.
+- Bukesh books on the same kind of device the player is holding: a laptop (screen about 16:10, 460px wide, on a keyboard base) on wide screens and on a phone held sideways, a phone (300px wide, one column) on a phone held upright. Text that both can see says "Bukesh's browser" or "screen", never computer, monitor or phone. Inside, a real browser: one bar with back, forward, reload (a spinner while loading), the address and window buttons. The page is only what the booking site would show: the coach map, the train, the berth and fare, Book now, and under it the site's own short message ("Booking confirmed…", "No internet…"). No DevTools, no explanations. The message slot is always reserved, so the screen never changes size.
 - Cards use the real product name (PostgreSQL, PgBouncer, Redis), with the role in small text when the name doesn't say it ("PostgreSQL database", "PgBouncer pool"). A learner who meets a real name can look it up, and will recognise it at work; a generic "Database" teaches the role but not the name. Tried and reverted.
 
 ## Audit before the redesign (2026-12-13)
@@ -128,7 +139,7 @@ Measured on the running app before the redesign: default view, level in progress
 - **The old level-complete popup** (goals, new words, a fact). It repeated the sidebar. Replaced by the level-cleared card below.
 - **Add buttons in the dock** (Add server, cache, queue and so on). No level needed them: each level already places its nodes. Removed.
 - **Trace at bottom-left.** It always sat over Bukesh's computer. Moved to the right.
-- **A laptop with DevTools.** It was taller than wide, nothing like a real laptop, and the split with a DevTools panel was cramped. Became the monitor above, without DevTools.
+- **A laptop with DevTools.** It was taller than wide, nothing like a real laptop, and the split with a DevTools panel was cramped. Became a monitor, then a laptop of real proportions without DevTools.
 - **Explanations on Bukesh's screen, or in a card over it.** The screen is the site; explanations moved to the mascot and the result card.
 - **The robot mascot** (a blue server box with a face). It looked robotic and tied the mascot to servers. **Hand-drawn SVG sandwiches** also looked wrong; the poses are AI-generated images instead.
 - **A hopping mascot.** Replaced by still poses plus the peek motion.

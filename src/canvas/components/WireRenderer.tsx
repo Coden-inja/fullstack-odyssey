@@ -1,4 +1,5 @@
 import React from 'react';
+import { STACK_W } from '../data/phoneLayout';
 import { CanvasWire, CanvasNode, WirePacket } from '../types';
 
 interface WireRendererProps {
@@ -19,6 +20,7 @@ interface WireRendererProps {
   layer?: 'wires' | 'packets'; // packets render in a second SVG above the cards
   flows?: Record<string, number>; // crowd req/s per wire
   dotScale?: number; // req/s per moving dot
+  vertical?: boolean; // stacked phone layout: wires leave downwards
 }
 
 const PACKET_COLOR: Record<string, string> = {
@@ -46,7 +48,18 @@ const labelWidth = (text: string) => {
 };
 
 // Cubic bezier between two ports; returns path data plus a point-at-t function
-const curve = (p1: { x: number; y: number }, p2: { x: number; y: number }, outward = 1) => {
+const curve: (
+  a: { x: number; y: number },
+  b: { x: number; y: number },
+  outward?: number,
+  vertical?: boolean
+) => { d: string; at: (t: number) => { x: number; y: number } } = (p1: { x: number; y: number }, p2: { x: number; y: number }, outward = 1, vertical = false) => {
+  if (vertical) {
+    const flip = (p: { x: number; y: number }) => ({ x: p.y, y: p.x });
+    const { at } = curve(flip(p1), flip(p2), outward);
+    const c = Math.max(Math.abs(p2.y - p1.y) * 0.5, 45) * outward;
+    return { d: `M ${p1.x} ${p1.y} C ${p1.x} ${p1.y + c}, ${p2.x} ${p2.y - c}, ${p2.x} ${p2.y}`, at: (t: number) => flip(at(t)) };
+  }
   const c = Math.max(Math.abs(p2.x - p1.x) * 0.5, 45);
   const cx1 = p1.x + c * outward;
   const cx2 = p2.x - c * outward;
@@ -71,7 +84,8 @@ export const WireRenderer: React.FC<WireRendererProps> = ({
   activeWireId,
   layer = 'wires',
   flows,
-  dotScale = 1
+  dotScale = 1,
+  vertical = false
 }) => {
   const getPortPosition = (nodeId: string, portId: string, isOutput: boolean) => {
     const dir = isOutput ? 'out' : 'in';
@@ -97,7 +111,7 @@ export const WireRenderer: React.FC<WireRendererProps> = ({
     <svg className={layer === 'packets' ? 'canvas-wires-layer packets-layer' : 'canvas-wires-layer'}>
       {layer === 'wires' && wires.map((wire) => {
         const { p1, p2 } = endpoints(wire);
-        const { d, at } = curve(p1, p2);
+        const { d, at } = curve(p1, p2, 1, vertical);
         const mid = at(0.5);
         const cls = [
           'wire',
@@ -138,6 +152,7 @@ export const WireRenderer: React.FC<WireRendererProps> = ({
                   }}
                 >
                   <title>Disconnect</title>
+                  <circle r="22" className="cut-chip-hit" />
                   <circle r="10" className="cut-chip-bg" />
                   <text x="0" y="3.5" textAnchor="middle" className="cut-chip-icon">
                     ✕
@@ -152,7 +167,7 @@ export const WireRenderer: React.FC<WireRendererProps> = ({
       {layer === 'wires' && pendingWire &&
         (() => {
           const p1 = getPortPosition(pendingWire.sourceNodeId, pendingWire.sourcePortId, pendingWire.isOutput);
-          const { d } = curve(p1, pendingWire.currentMousePos, pendingWire.isOutput ? 1 : -1);
+          const { d } = curve(p1, pendingWire.currentMousePos, pendingWire.isOutput ? 1 : -1, vertical);
           return <path d={d} className="wire-drag-preview" />;
         })()}
 
@@ -161,14 +176,16 @@ export const WireRenderer: React.FC<WireRendererProps> = ({
         if (!wire) return null;
         const { p1, p2 } = endpoints(wire);
         const t = Math.max(0, Math.min(1, pkt.progress / 100));
-        const pos = curve(p1, p2).at(pkt.isReturn ? 1 - t : t);
+        const pos = curve(p1, p2, 1, vertical).at(pkt.isReturn ? 1 - t : t);
         const color = pkt.isError ? 'var(--danger)' : PACKET_COLOR[pkt.kind ?? 'http_req'];
         const width = Math.ceil(labelWidth(pkt.label)) + 16;
+        // stacked: keep the label on the screen when its wire runs near an edge
+        const left = vertical ? Math.max(0, Math.min(STACK_W - width, pos.x - width / 2)) - pos.x : -width / 2;
 
         return (
           <g key={pkt.id} transform={`translate(${pos.x}, ${pos.y})`} className="packet">
             <circle r="7" fill={color} stroke="var(--surface)" strokeWidth="2" />
-            <g transform={`translate(${-width / 2}, -36)`}>
+            <g transform={`translate(${left}, -36)`}>
               <rect width={width} height="24" rx="4" className="packet-chip" style={{ stroke: color }} />
               <text x={width / 2} y="16.5" textAnchor="middle" className="packet-chip-text">
                 {pkt.label}

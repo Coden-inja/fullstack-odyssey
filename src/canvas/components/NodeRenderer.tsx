@@ -20,8 +20,7 @@ interface NodeRendererProps {
   queue?: QueueState;
   isPendingWireActive: boolean;
   highlighted?: boolean; // named in the story text under the pointer
-  onStartWire: (nodeId: string, portId: string, isOutput: boolean, e: React.MouseEvent) => void;
-  onEndWire: (targetNodeId: string, targetPortId: string) => void;
+  onStartWire: (nodeId: string, portId: string, isOutput: boolean, e: React.PointerEvent) => void;
   onOpenCode: (nodeId: string) => void;
 }
 
@@ -63,7 +62,6 @@ export const NodeRenderer: React.FC<NodeRendererProps> = ({
   isPendingWireActive,
   highlighted,
   onStartWire,
-  onEndWire,
   onOpenCode
 }) => {
   const { type, data } = node;
@@ -162,12 +160,6 @@ export const NodeRenderer: React.FC<NodeRendererProps> = ({
       className={`nc nc-${kind} ${activity ? 'is-active' : ''} ${metrics.overloaded ? 'is-overloaded' : ''} ${
         isPendingWireActive ? 'is-drop-target' : ''
       } ${highlighted ? 'is-ref' : ''}`}
-      onMouseUp={(e) => {
-        if (isPendingWireActive) {
-          e.stopPropagation();
-          onEndWire(node.id, node.ports.inputs[0] ?? 'in');
-        }
-      }}
     >
 
       {node.ports.inputs.map((p) => (
@@ -178,13 +170,9 @@ export const NodeRenderer: React.FC<NodeRendererProps> = ({
           data-port-dir="in"
           data-port-id={p}
           title="Input"
-          onMouseDown={(e) => {
+          onPointerDown={(e) => {
             e.stopPropagation();
             onStartWire(node.id, p, false, e);
-          }}
-          onMouseUp={(e) => {
-            e.stopPropagation();
-            onEndWire(node.id, p);
           }}
         />
       ))}
@@ -225,7 +213,7 @@ export const NodeRenderer: React.FC<NodeRendererProps> = ({
           data-port-dir="out"
           data-port-id={p}
           title="Output"
-          onMouseDown={(e) => {
+          onPointerDown={(e) => {
             e.stopPropagation();
             onStartWire(node.id, p, true, e);
           }}

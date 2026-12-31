@@ -11,6 +11,7 @@ export interface ScreenPoint {
 interface GuidedHandHintProps {
   steps: SolutionStep[];
   mode: "hint" | "autosolve";
+  touch?: boolean; // say "tap", not "drag"
   isDone: (step: SolutionStep) => boolean;
   locate: (
     step: SolutionStep,
@@ -26,6 +27,7 @@ interface GuidedHandHintProps {
 export const GuidedHandHint: React.FC<GuidedHandHintProps> = ({
   steps,
   mode,
+  touch,
   isDone,
   locate,
   busy,
@@ -114,7 +116,7 @@ export const GuidedHandHint: React.FC<GuidedHandHintProps> = ({
                 <CheckCircle2 size={16} /> Every step is done.
               </>
             ) : (
-              current!.text
+              (touch && "touch" in current! && current.touch) || current!.text
             )}
           </p>
           {!finished && mode === "hint" && (

@@ -5,6 +5,8 @@ import { Mascot } from './Mascot';
 
 // First visit: the problem types itself out on a full screen, then the player lands in Level 1.
 // Any key or click finishes the typing at once; with reduced motion it is all there from the start.
+// Every character is laid out from the start and only its visibility changes, and the caret takes no
+// space, so no letter or line break ever moves while it types.
 
 const LINES = [
   '9:59 AM.',
@@ -16,21 +18,75 @@ const LINES = [
 const CHAR_MS = 28; // about 35 characters a second, close to reading speed
 const LINE_PAUSE_MS = 520; // a beat between lines, as if the next thought starts
 
-export const Intro: React.FC<{ onStart: () => void }> = ({ onStart }) => {
+// when each character appears, in ms from the start (index = characters shown so far)
+const DUE: number[] = [];
+LINES.reduce((t, line) => {
+  for (let i = 0; i < line.length; i++) DUE.push(t + i * CHAR_MS);
+  return t + line.length * CHAR_MS + LINE_PAUSE_MS;
+}, CHAR_MS);
+
+// a line as words that never break, each made of one span per character
+const Line: React.FC<{ text: string; shown: number; caret: boolean }> = React.memo(({ text, shown, caret }) => {
+  let at = 0;
+  return (
+    <>
+      {text.split(' ').map((word, w) => {
+        const start = at;
+        at += word.length + 1;
+        return (
+          <React.Fragment key={w}>
+            {w > 0 && ' '}
+            <span className="intro-word">
+              {[...word].map((ch, i) => {
+                const n = start + i;
+                // the caret sits after the last typed character (a space counts for the word before it)
+                const last = caret && (n === shown - 1 || (n === shown - 2 && text[shown - 1] === ' '));
+                return (
+                  <span key={i} className={`${n < shown ? '' : 'intro-rest'} ${last ? 'intro-caret' : ''}`}>
+                    {ch}
+                  </span>
+                );
+              })}
+            </span>
+          </React.Fragment>
+        );
+      })}
+    </>
+  );
+});
+
+export const Intro: React.FC<{ onStart: () => void; touch?: boolean }> = ({ onStart, touch }) => {
   const reduce = useMemo(() => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false, []);
   const total = useMemo(() => LINES.reduce((n, l) => n + l.length, 0), []);
   const [shown, setShown] = useState(reduce ? total : 0);
   const done = shown >= total;
   const startRef = useRef<HTMLButtonElement>(null);
 
-  // type one character at a time, pausing at the end of each line
+  // Type by the clock, once per frame, so a slow phone keeps the pace instead of stuttering.
+  // Wait for the fonts first (at most 1 s): a font swapping in halfway would move every line.
   useEffect(() => {
     if (done) return;
-    let end = 0;
-    const atLineEnd = LINES.some((l) => ((end += l.length), end === shown));
-    const t = window.setTimeout(() => setShown((n) => n + 1), shown > 0 && atLineEnd ? LINE_PAUSE_MS : CHAR_MS);
-    return () => window.clearTimeout(t);
-  }, [shown, done]);
+    let raf = 0;
+    let off = false;
+    const begin = () => {
+      if (off || raf) return;
+      const t0 = performance.now();
+      const tick = () => {
+        const t = performance.now() - t0;
+        const n = DUE.findIndex((due) => due > t);
+        setShown((prev) => Math.max(prev, n < 0 ? total : n));
+        if (n >= 0) raf = requestAnimationFrame(tick);
+      };
+      raf = requestAnimationFrame(tick);
+    };
+    const cap = window.setTimeout(begin, 1000);
+    document.fonts?.ready.then(begin, begin);
+    return () => {
+      off = true;
+      window.clearTimeout(cap);
+      cancelAnimationFrame(raf);
+    };
+  }, [done, total]);
 
   useEffect(() => {
     if (done) startRef.current?.focus();
@@ -60,10 +116,7 @@ export const Intro: React.FC<{ onStart: () => void }> = ({ onStart }) => {
             left -= line.length;
             return (
               <p key={i} className={i === 0 ? 'intro-time' : i === LINES.length - 1 ? 'intro-last' : 'intro-line'}>
-                {line.slice(0, n)}
-                {typing && <span className="intro-caret" />}
-                {/* the rest is laid out but invisible, so nothing reflows while it types */}
-                <span className="intro-rest">{line.slice(n)}</span>
+                <Line text={line} shown={n} caret={typing} />
               </p>
             );
           })}
@@ -74,7 +127,7 @@ export const Intro: React.FC<{ onStart: () => void }> = ({ onStart }) => {
             Start Level 1 <ArrowRight size={16} />
           </button>
         </div>
-        <p className={`intro-skip ${done ? 'is-out' : ''}`}>Press any key to skip</p>
+        <p className={`intro-skip ${done ? 'is-out' : ''}`}>{touch ? 'Tap to skip' : 'Press any key to skip'}</p>
       </div>
     </div>
   );

@@ -2,6 +2,7 @@
 
 .wb {
   height: 100vh;
+  height: 100dvh; /* a phone's address bar comes and goes */
   display: grid;
   grid-template-rows: var(--nav-h) 1fr;
   background: var(--bg);
@@ -444,6 +445,10 @@
   overflow: visible;
   pointer-events: none;
 }
+.cut-chip-hit {
+  fill: transparent;
+  display: none;
+}
 .packets-layer {
   z-index: 10;
 }
@@ -791,21 +796,26 @@
   border-radius: var(--r-md);
   background: var(--text);
 }
-.bm-stand {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-.bm-neck {
-  width: 48px;
-  height: 24px;
-  background: color-mix(in srgb, var(--text) 75%, var(--surface));
-}
-.bm-foot {
-  width: 160px;
-  height: 8px;
-  border-radius: var(--r-sm) var(--r-sm) 0 0;
+/* the keyboard half seen from the front: a slab wider than the screen, with the notch you open it by */
+.bm-base {
+  position: relative;
+  height: 16px;
+  margin: 0 calc(-1 * var(--s5));
+  border-radius: var(--r-sm) var(--r-sm) var(--r-lg) var(--r-lg);
   background: color-mix(in srgb, var(--text) 65%, var(--surface));
+}
+.bm-base::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: calc(50% - 40px);
+  width: 80px;
+  height: 6px;
+  border-radius: 0 0 var(--r-sm) var(--r-sm);
+  background: color-mix(in srgb, var(--text) 85%, var(--surface));
+}
+.is-laptop .bm-bezel {
+  border-radius: var(--r-lg) var(--r-lg) 0 0;
 }
 .bm-body {
   display: grid;
@@ -2099,13 +2109,22 @@
 .intro-rest {
   visibility: hidden;
 }
-/* the caret shows where the typing is: functional, and it stops with the typing */
+.intro-word {
+  white-space: nowrap; /* a word being typed never splits across lines */
+}
+/* the caret shows where the typing is: functional, and it stops with the typing.
+   Drawn over the text, out of the flow, so it cannot push a letter */
 .intro-caret {
-  display: inline-block;
+  position: relative;
+}
+.intro-caret::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: calc(100% + 1px);
   width: 2px;
   height: 1em;
-  margin-left: 1px;
-  vertical-align: -0.12em;
+  margin-top: -0.5em;
   background: var(--text);
 }
 .intro-foot {
@@ -2260,5 +2279,396 @@
   .wb-brand-sep,
   .wb-game {
     display: none; /* the logo stays; the game name goes first */
+  }
+}
+
+/* ── touch: no hover, and fingers are bigger than a cursor ───────────────── */
+@media (pointer: coarse) {
+  .wb-canvas {
+    touch-action: none; /* the canvas does its own pan and pinch; panels inside still scroll */
+  }
+  .nc-port::before,
+  .bm-jack::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 48px;
+    height: 48px;
+    transform: translate(-50%, -50%);
+  }
+  .wire-cut-chip {
+    opacity: 1; /* there is no hover to reveal it */
+  }
+  .cut-chip-hit {
+    display: inline;
+  }
+  .wb button,
+  .wb summary,
+  .wb input {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .wb-canvas .canvas-transform-plane button {
+    touch-action: none;
+  }
+}
+
+/* ── phone: .is-compact is set from utils/useMedia.ts ────────────────────── */
+/* The lesson and the canvas each get the whole screen; the bar at the bottom switches. */
+.is-compact {
+  grid-template-rows: var(--nav-h) minmax(0, 1fr) auto;
+  overscroll-behavior: none;
+  -webkit-text-size-adjust: 100%;
+}
+.is-compact .btn {
+  height: 40px;
+}
+.is-compact .btn-sm {
+  height: 36px;
+  padding: 0 var(--s3);
+}
+.is-compact .icon-btn-sm {
+  width: 36px;
+  height: 36px;
+}
+.is-compact .wb-nav {
+  position: relative;
+  z-index: 61;
+  grid-template-columns: 1fr auto;
+  padding: 0 max(var(--s2), env(safe-area-inset-right)) 0 max(var(--s2), env(safe-area-inset-left));
+}
+.is-compact .wb-brand {
+  padding: 0 var(--s2);
+}
+.is-compact .wb-nav-end {
+  align-items: center;
+  padding: 0;
+}
+.is-compact .wb-nav-end .btn {
+  width: 40px;
+  padding: 0;
+  border-color: transparent;
+}
+.is-compact .wb-restart-label,
+.is-compact .wb-game,
+.is-compact .wb-brand-sep {
+  display: none;
+}
+.is-compact .wb-levels {
+  position: absolute;
+  top: calc(100% + 1px);
+  right: 0;
+  left: 0;
+  display: none;
+  gap: 0;
+  height: 48px;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+.is-compact.is-lesson .wb-levels {
+  display: flex;
+}
+.is-compact .wb-level {
+  flex: 1;
+  height: 40px;
+}
+.is-compact .wb-body {
+  position: relative;
+  grid-template-columns: minmax(0, 1fr);
+}
+.is-compact .wb-side {
+  position: absolute;
+  inset: 48px 0 0;
+  z-index: 60;
+  display: none;
+  padding: var(--s5) max(var(--s4), env(safe-area-inset-right)) var(--s5) max(var(--s4), env(safe-area-inset-left));
+  border: 0;
+  overscroll-behavior: contain;
+}
+.is-compact.is-lesson .wb-side {
+  display: flex;
+}
+.is-compact .term {
+  height: 40px;
+  padding: 0 var(--s3);
+}
+.is-compact .disclosure summary {
+  height: 48px;
+}
+
+.play-bar {
+  position: relative;
+  z-index: 61;
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  min-height: 57px;
+  padding: var(--s2) max(var(--s2), env(safe-area-inset-right)) max(var(--s2), env(safe-area-inset-bottom)) max(var(--s2), env(safe-area-inset-left));
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+.play-main {
+  flex: 1;
+}
+.play-goal {
+  display: -webkit-box;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--fs-small);
+  line-height: 1.4;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+/* the dock becomes a strip under the nav: speed, clock and Fit, then traffic on its own row */
+.is-compact .dock {
+  top: 0;
+  right: 0;
+  left: 0;
+  gap: 0;
+  max-width: none;
+  padding: 0 var(--s1);
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  box-shadow: none;
+}
+.is-compact .dock-group {
+  height: 40px;
+}
+.is-compact .dock-group:last-child {
+  order: 1;
+  margin-left: auto;
+  padding: 0;
+}
+.is-compact .dock-dot,
+.is-compact .dock-dot + .dock-dim,
+.is-compact .dock-speed-label {
+  display: none;
+}
+.is-compact .seg-btn {
+  height: 36px;
+  padding: 0 var(--s3);
+}
+.is-compact label.dock-group {
+  order: 2;
+  flex: 1 1 280px;
+}
+.is-compact .dock-slider {
+  flex: 1;
+  width: auto;
+  min-width: 80px;
+  height: 36px;
+}
+.is-compact .dock-rps {
+  text-align: right;
+}
+
+.is-gliding {
+  transition: transform 0.35s ease-out;
+}
+
+/* one floating card at a time, across the bottom */
+.is-compact .trace,
+.is-compact .hint-card,
+.is-compact .hint-card.is-result {
+  right: var(--s2);
+  bottom: var(--s2);
+  left: var(--s2);
+  width: auto;
+  max-width: 480px;
+}
+.is-compact .hint-card {
+  max-height: 200px;
+}
+.is-compact .hint-card-text {
+  margin: var(--s1) 0 var(--s2);
+}
+.is-compact .hint-card.is-result .mascot {
+  height: 64px;
+}
+.is-compact .toast {
+  top: calc(var(--dock-bottom, var(--s7)) + var(--s2));
+  right: var(--s2);
+  width: min(360px, calc(100% - 2 * var(--s2)));
+}
+.is-compact .inspector {
+  z-index: 62;
+  width: 100%;
+}
+.is-compact .guide-bubble {
+  max-width: min(280px, calc(100% - 2 * var(--s2)));
+}
+
+/* landscape: too short for a card below the system, so it sits beside it */
+.is-wide .trace,
+.is-wide .hint-card,
+.is-wide .hint-card.is-result {
+  left: auto;
+  width: 300px;
+}
+.is-wide .hint-card {
+  max-height: calc(100% - var(--dock-bottom, 40px) - 2 * var(--s2));
+}
+.is-wide .play-bar {
+  min-height: 49px;
+  padding-top: var(--s1);
+  padding-bottom: max(var(--s1), env(safe-area-inset-bottom));
+}
+
+/* portrait: cards take the width phoneLayout gives them, and wires run top to bottom */
+.is-stacked .nc,
+.is-stacked .bm {
+  width: 100%;
+}
+.is-stacked .nc-port-in {
+  top: 0;
+  left: calc(50% - var(--s2));
+}
+.is-stacked .nc-port-out {
+  top: 100%;
+  right: calc(50% - var(--s2));
+}
+.is-stacked .nc-title {
+  white-space: normal;
+}
+.is-stacked .nc-row {
+  flex-wrap: wrap;
+  column-gap: var(--s2);
+}
+.is-stacked .nc-value {
+  margin-left: auto;
+}
+/* Bukesh's phone: the same page in one column, the cable where a charger goes */
+.is-phone .bm-bezel {
+  padding: 20px var(--s2) 14px;
+  border-radius: 32px; /* a phone's own shape, not our UI */
+}
+.is-phone .bm-bezel::before {
+  content: '';
+  position: absolute;
+  top: var(--s2);
+  left: calc(50% - 24px);
+  width: 48px;
+  height: 4px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--text) 65%, var(--surface));
+}
+.is-phone .bm-window {
+  border-radius: var(--r-lg) var(--r-lg) 20px 20px;
+}
+.is-phone .bm-winctl,
+.is-phone .bm-nav svg:not(:last-child) {
+  display: none;
+}
+.is-phone .bm-toolbar {
+  padding-right: var(--s2);
+}
+.is-phone .bm-jack {
+  top: 100%;
+  right: calc(50% - var(--s3));
+}
+.is-phone .bm-page {
+  gap: var(--s2);
+}
+.is-phone .bm-site-nav {
+  margin-bottom: 0;
+}
+.is-phone .bm-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+.is-phone .bm-main,
+.is-phone .bm-side {
+  display: contents;
+}
+.is-phone .bm-train {
+  order: -1;
+}
+.is-phone .bm-seat {
+  flex: 1;
+  height: 32px;
+}
+.is-phone .bm-refresh {
+  width: 32px;
+  height: 32px;
+}
+.is-phone .bm-cta {
+  flex: none;
+  height: 44px;
+}
+.is-stacked .crowd {
+  width: 364px; /* the crowd strip is wider than the phone */
+  margin-left: -32px;
+}
+.is-stacked .crowd-title {
+  display: none; /* no room beside the legend; the numbers below say it */
+}
+
+@media (max-width: 359px) {
+  .is-compact .dock-group:first-child .dock-dim {
+    display: none; /* the smallest phones: keep the controls on two rows */
+  }
+  .is-compact .seg-btn {
+    padding: 0 6px;
+  }
+  .is-compact .dock-group {
+    padding: 0 var(--s1);
+  }
+}
+
+/* full pages on a phone */
+@media (max-width: 760px) {
+  .intro,
+  .bridge,
+  .gt-page {
+    padding: var(--s5) var(--s4) max(var(--s5), env(safe-area-inset-bottom));
+  }
+  .intro-foot .btn {
+    height: 48px;
+    padding: 0 var(--s4);
+    font-size: var(--fs-body);
+  }
+  .tk-scrim {
+    padding: var(--s4) var(--s3);
+  }
+  .bridge-head {
+    align-items: flex-start;
+    gap: var(--s4);
+  }
+  .bridge-head .mascot {
+    height: 72px;
+  }
+  .bridge-learn,
+  .bridge-ticket,
+  .bridge-foot {
+    margin-top: var(--s5);
+  }
+  .bridge-actions {
+    flex: 1 1 100%;
+  }
+  .bridge-actions .btn {
+    flex: 1;
+    height: 48px;
+  }
+  .gt-small {
+    font-size: 2.6cqw; /* the printed ticket's small lines, readable at phone width */
+  }
+  .gt-line {
+    font-size: 2.65cqw;
+  }
+  .gt-pnr {
+    font-size: 2.2cqw;
+  }
+  .tk-name {
+    flex: 1 1 100%;
+  }
+  .tk-name input {
+    width: 100%;
+    height: 44px;
+    font-size: 16px; /* iOS zooms the page into anything smaller */
   }
 }
