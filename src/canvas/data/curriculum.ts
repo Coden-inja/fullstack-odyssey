@@ -17,9 +17,9 @@ export const CANVAS_CURRICULUM: LevelDefinition[] = [
     levelNumber: 1,
     title: `${G}’s First Request`,
     subtitle: 'One browser, one server, one database',
-    inOneLine: `A server is just a program waiting on a port. ${G}’s browser sends it a request and then waits, doing nothing else, until the response comes back.`,
-    storyNarrative: `${G} from Indore needs a berth on tomorrow’s Avantika Express to Mumbai. His browser is the client: it opens a connection to Server 1 on port 3000 and sends an HTTP request, \`POST /api/bookings\`.\n\nServer 1 isn’t a special machine. It’s a program that called \`listen(3000)\` and loops forever waiting for bytes. It can’t keep bookings in its own memory (restart it and that memory is gone), so it sends SQL to a database, PostgreSQL, which writes the row to disk.\n\nThe answers travel back the way they came: database to server, server to browser, ending in status code \`200 OK\`. Every hop adds latency, and ${G}’s browser waits for all of it.`,
-    tryThis: 'Nothing is plugged in yet: press Book first and see what happens, then wire it up.',
+    inOneLine: `A server is a program that waits. ${G}’s browser sends it a request, then waits too, until a response comes back.`,
+    storyNarrative: `${G} needs a berth on tomorrow’s Avantika Express to Mumbai. You run the booking site.\n\nHis browser is the client. It opens a connection to Server 1 on port 3000 and sends an HTTP request: \`POST /api/bookings\`.\n\nServer 1 is just a program, and it forgets everything when it restarts. So it sends SQL to a database, PostgreSQL, which saves the booking on disk.\n\nThe answer comes back the same way, with status code \`200 OK\`. Every hop adds latency, and ${G} feels all of it.`,
+    tryThis: 'Press Book before you connect anything. See what breaks, then wire it up.',
     introduces: ['client', 'server', 'port', 'connection', 'http', 'request', 'response', 'database', 'sql', 'status-code', 'latency'],
     initialNodes: [
       browserNode(),
@@ -53,9 +53,9 @@ export const CANVAS_CURRICULUM: LevelDefinition[] = [
     levelNumber: 2,
     title: '10:00 AM: Tatkal Opens',
     subtitle: 'More requests than one server can finish',
-    inOneLine: 'A server can only finish so many requests per second. When more arrive than it can finish, the extra ones pile up, and everyone behind them waits longer and longer.',
-    storyNarrative: `AC Tatkal opens at 10:00 AM sharp, and lakhs of people press Book in the same few seconds. Each booking keeps Server 1’s CPU busy for a few milliseconds, so it can finish about 250 requests per second: that is its capacity.\n\nBelow 250, requests finish as fast as they arrive. Above it the server is overloaded: every second more arrive than finish, and the extra ones wait in line in memory. Watch the crowd above ${G}’s screen and the line in front of Server 1.\n\nLittle’s Law says the number of requests inside a system equals the arrival rate times how long each one stays. Push arrivals past capacity and the line, and so the wait, grows every second.\n\n${G}’s request joins the back of it, and once the wait reaches 10 seconds his browser gives up: \`504 Gateway Timeout\`. Nothing crashed. Server 1 is busy every millisecond, just not with ${G}.`,
-    tryThis: 'There is no fix in this level: break it on purpose and watch how it fails.',
+    inOneLine: 'A server can finish only so many requests per second. Send it more, and everyone waits.',
+    storyNarrative: `It’s 10:00 AM. Lakhs of people press Book in the same few seconds, and you have one server.\n\nEach booking needs a few milliseconds of its CPU, so Server 1 can finish about 250 requests per second. That is its capacity. Past it, the server is overloaded and the rest wait in line.\n\nLittle’s Law gives the length of that line: how fast people arrive × how long each one stays. When more arrive than leave, it never stops growing.\n\n${G} joins at the back. After 10 seconds his browser gives up: \`504 Gateway Timeout\`. Nothing crashed. Your server is working flat out, just not for him.`,
+    tryThis: 'There is nothing to fix here. Break it on purpose and watch how it fails.',
     introduces: ['rps', 'capacity', 'cpu', 'overload', 'timeout', 'littles-law'],
     initialNodes: [
       browserNode(),
@@ -67,11 +67,11 @@ export const CANVAS_CURRICULUM: LevelDefinition[] = [
     trafficControl: true,
     mechanics: { serverCapacityRps: CAP },
     goals: [
-      { kind: 'traffic', minRps: 400, label: 'Drag traffic to the 10:00 AM rush: 400+ requests per second' },
-      { kind: 'outcome', action: 'buy', status: 504, label: `Book during the rush and see what ${G} gets` }
+      { kind: 'traffic', minRps: 400, label: 'Push traffic past 400 requests per second' },
+      { kind: 'outcome', action: 'buy', status: 504, label: `Book in the rush and see what ${G} gets` }
     ],
     solution: [
-      { kind: 'traffic', rps: 450, text: 'Drag the traffic slider above 400 requests per second and watch the line in front of Server 1 grow.' },
+      { kind: 'traffic', rps: 450, text: 'Drag the traffic slider past 400 and watch the line at Server 1 grow.' },
       { kind: 'click', action: 'buy', text: `Press Book and watch ${G}’s place in line.` }
     ],
     facts: [
@@ -86,9 +86,9 @@ export const CANVAS_CURRICULUM: LevelDefinition[] = [
     levelNumber: 3,
     title: 'Run a Second Copy',
     subtitle: 'Horizontal scaling and the load balancer',
-    inOneLine: 'You can’t buy a CPU twice as fast, but you can run a second copy of the same program and send half the requests to each.',
-    storyNarrative: `Making Server 1 bigger is vertical scaling: it works until you reach the biggest machine money can buy. Horizontal scaling runs another instance of the exact same program on a second machine.\n\nServer 2 is already running, but ${G}’s browser can only connect to one address, so a load balancer (Nginx, in most real setups) sits in front. It accepts every request and forwards each one to an instance. Round-robin is the simplest rule: first request to Server 1, next to Server 2, then back to Server 1.\n\nTatkal traffic is still at 450 requests per second and all of it goes to Server 1, so its line is full and bookings time out. Split across two instances it’s 225 each, under the 250 capacity, and you’ll watch both lines drain.`,
-    tryThis: 'Server 2 needs its own connection to the database too.',
+    inOneLine: 'When one server isn’t enough, run a second copy and split the requests between them.',
+    storyNarrative: `You could buy a bigger machine. That’s vertical scaling, and it ends at the biggest machine money can buy. Horizontal scaling adds machines instead: another instance of the same program, on a second one.\n\nServer 2 is already running, but ${G}’s browser knows only one address. So a load balancer, such as Nginx, stands in front and passes each request on. Round-robin is its simplest rule: one for Server 1, one for Server 2, repeat.\n\nRight now Server 1 gets all 450 requests per second and drowns. Split them and each server gets 225, under the 250 it can finish. Watch both lines drain.`,
+    tryThis: 'Don’t forget: Server 2 needs the database too.',
     introduces: ['vertical-scaling', 'horizontal-scaling', 'instance', 'load-balancer', 'round-robin'],
     initialNodes: [
       browserNode(),
@@ -106,7 +106,7 @@ export const CANVAS_CURRICULUM: LevelDefinition[] = [
       { kind: 'wire', from: 'node-balancer', to: 'node-server-1', label: 'Load balancer → Server 1' },
       { kind: 'wire', from: 'node-balancer', to: 'node-server-2', label: 'Load balancer → Server 2' },
       { kind: 'wire', from: 'node-server-2', to: 'node-db-primary', label: 'Server 2 → PostgreSQL' },
-      { kind: 'outcome', action: 'buy', status: 200, minRps: 400, label: 'Book during the rush (400+ requests per second) and get 200 OK' }
+      { kind: 'outcome', action: 'buy', status: 200, minRps: 400, label: 'Book in the rush (400+) and get 200 OK' }
     ],
     solution: [
       { kind: 'wire', from: 'node-browser', to: 'node-balancer', text: 'Drag from the laptop’s jack to the load balancer. The old cable comes out by itself: one jack, one cable.', touch: `Tap the jack on ${G}’s screen, then tap the load balancer. The old cable comes out by itself: one jack, one cable.` },
@@ -127,8 +127,8 @@ export const CANVAS_CURRICULUM: LevelDefinition[] = [
     levelNumber: 4,
     title: 'Logged Out Mid-Booking',
     subtitle: '“Session expired, please log in again”',
-    inOneLine: 'If a server keeps who-you-are in its own memory, the next request that lands on a different instance meets a stranger.',
-    storyNarrative: `${G} logged in a minute ago and that request happened to land on Server 1. Server 1 created a session, \`8f3a → ${G}\`, kept it in its own process memory, and gave the browser a cookie holding \`sid=8f3a\`. The browser sends that cookie with every request.\n\nPress Book twice: round-robin sends the first to Server 1, which knows ${G}, and the second to Server 2, which looks up \`8f3a\` in its own memory, finds nothing and answers \`401 Unauthorized\`. ${G} sees the most hated screen in Indian rail booking, “Session expired, please log in again”, while his berth slips away.\n\nServer 1 is stateful: it holds something the other instance doesn’t. The fix is to make both instances stateless. Move sessions out of process memory into Redis, a separate in-memory key-value store that every instance connects to. Then any instance can look up \`8f3a\` in under a millisecond.`,
+    inOneLine: 'If a server remembers you only in its own memory, every other server sees a stranger.',
+    storyNarrative: `${G} logged in a minute ago, on Server 1. It created a session, \`8f3a → ${G}\`, kept it in its own memory, and gave his browser a cookie, \`sid=8f3a\`, to show with every request.\n\nNow press Book twice. Server 1 knows him. Server 2 looks for \`8f3a\`, finds nothing and answers \`401 Unauthorized\`. ${G} reads “Session expired, please log in again” while his berth slips away.\n\nServer 1 is stateful: it knows something Server 2 doesn’t. Make both stateless. Keep sessions in Redis, a fast in-memory store that every instance can ask, and it no longer matters which one ${G} lands on.`,
     introduces: ['session', 'cookie', '401', 'stateless', 'redis'],
     initialNodes: [
       browserNode(),
@@ -151,10 +151,10 @@ export const CANVAS_CURRICULUM: LevelDefinition[] = [
     goals: [
       { kind: 'wire', from: 'node-server-1', to: 'node-redis', label: 'Server 1 → Redis' },
       { kind: 'wire', from: 'node-server-2', to: 'node-redis', label: 'Server 2 → Redis' },
-      { kind: 'outcome', action: 'buy', status: 200, servedBy: 'node-server-2', label: 'Get a 200 OK answered by Server 2' }
+      { kind: 'outcome', action: 'buy', status: 200, servedBy: 'node-server-2', label: 'Get 200 OK from Server 2' }
     ],
     solution: [
-      { kind: 'wire', from: 'node-server-1', to: 'node-redis', text: 'Drag from Server 1’s right dot to Redis, so the session it created is stored there.', touch: 'Tap Server 1’s dot, then tap Redis, so the session it created is stored there.' },
+      { kind: 'wire', from: 'node-server-1', to: 'node-redis', text: 'Drag from Server 1’s right dot to Redis, so its session is stored there.', touch: 'Tap Server 1’s dot, then tap Redis, so its session is stored there.' },
       { kind: 'wire', from: 'node-server-2', to: 'node-redis', text: 'Drag from Server 2’s right dot to Redis, so it can look sessions up there.', touch: 'Tap Server 2’s dot, then tap Redis, so it can look sessions up there.' },
       { kind: 'click', action: 'buy', text: 'Press Book twice: round-robin sends one of them to Server 2.' }
     ],
@@ -170,11 +170,11 @@ export const CANVAS_CURRICULUM: LevelDefinition[] = [
     levelNumber: 5,
     title: 'Too Many Connections',
     subtitle: 'Four instances, one PostgreSQL',
-    inOneLine: 'PostgreSQL runs a whole process for every connection, so it caps them, and a handful of instances each opening their own blow straight through the cap.',
-    storyNarrative: `Traffic kept growing, so you now run 4 instances behind the load balancer. From here on they’re drawn as one box: the fleet. Each instance opens 30 connections to PostgreSQL so it can run 30 queries at once: 4 × 30 = 120.\n\nPostgreSQL works differently from your server. It starts a separate operating-system process for every connection, 5–10 MB of memory each, so it enforces a connection limit: \`max_connections = 100\`. Connection 101 is refused with “\`FATAL: sorry, too many clients already\`”, and ${G}’s booking fails with \`500\`.\n\nA connection pool such as PgBouncer sits between the fleet and the database. It keeps 20 real connections open and lets every instance borrow one for the few milliseconds a query takes, then hand it back. Opening a brand-new connection costs around 40 ms of back-and-forth before the first query; borrowing an open one skips that.`,
+    inOneLine: 'PostgreSQL limits its connections, and a few busy instances can use them all up.',
+    storyNarrative: `Business is good: you now run 4 instances. From here on they’re drawn as one box, the fleet. Each one opens 30 connections to PostgreSQL, so 4 × 30 = 120.\n\nPostgreSQL starts a whole process for every connection, 5–10 MB each, so it sets a connection limit: \`max_connections = 100\`. Number 101 gets “\`FATAL: sorry, too many clients already\`”, and ${G} gets a \`500\`.\n\nBut a query needs its connection for only a few milliseconds. A connection pool such as PgBouncer keeps 20 open and lends them out, one query at a time. Your fleet shares 20 instead of hoarding 120.`,
     introduces: ['fleet', 'connection-limit', 'connection-pool'],
     hiddenInfra: ['sessions'],
-    hiddenNote: 'The Redis session store from Level 4 is still running. It’s hidden here so the database problem is easier to see.',
+    hiddenNote: 'Redis sessions from Level 4 still run. They’re hidden so you can focus on the database.',
     initialNodes: [
       browserNode(),
       makeNode('node-balancer', 'balancer', 'Load balancer', 550, 170),
@@ -210,11 +210,11 @@ export const CANVAS_CURRICULUM: LevelDefinition[] = [
     levelNumber: 6,
     title: 'Everyone Checks Availability',
     subtitle: 'The same question, 3,000 times a second',
-    inOneLine: 'When the same expensive answer is asked for thousands of times a second and only changes when someone books, work it out once and keep a copy in memory.',
-    storyNarrative: `Nobody books blind. Everyone keeps pressing Refresh on “AVL 12” for coach B2, hoping it doesn’t turn into a waiting list. Each check runs \`SELECT count(*) FROM berths WHERE coach = ‘B2’ AND status = ‘free’\`, a query that walks every berth row.\n\nThat’s 3,000 identical queries a second, and PostgreSQL can finish about 800, so a line of queries builds up in front of the database, and checks and bookings alike time out behind it. PgBouncer protects the connection limit, not the database’s CPU.\n\nThe system is read-heavy: thousands of reads for every write. A cache fixes it. This Redis is used differently from the session store: the server first asks it for \`avail:B2\`. If the copy is there (a hit), it answers in about 1 ms and PostgreSQL is never asked. If not (a miss), it runs the count once, stores the answer with a TTL of 5 seconds, and returns it. PostgreSQL now runs the count about once every 5 seconds, and you’ll watch its line drain.\n\nWhat breaks next: when that copy expires, every request misses at the same moment and they all hit the database together. That is a cache stampede.`,
+    inOneLine: 'When thousands ask the same question, work out the answer once and keep a copy.',
+    storyNarrative: `Nobody books blind. Everyone keeps pressing Refresh on “AVL 12”, and each press makes PostgreSQL count the free berths in coach B2 again: \`SELECT count(*)\`.\n\nThat’s 3,000 identical questions a second for a database that can answer about 800. Checks and bookings get stuck in the same line. PgBouncer can’t help here: it saves connections, not CPU.\n\nYour site is read-heavy, so give it a cache. The server asks Redis first. If the copy is there (a hit), it answers in about 1 ms. If not (a miss), PostgreSQL counts once and Redis keeps the answer for 5 seconds, its TTL.\n\nThe catch: when that copy expires, every request misses at once and they all run to the database together. That’s a cache stampede.`,
     introduces: ['read-heavy', 'cache', 'ttl', 'cache-stampede'],
     hiddenInfra: ['sessions'],
-    hiddenNote: 'The Redis session store is still running, hidden.',
+    hiddenNote: 'Redis sessions still run, hidden.',
     initialNodes: [
       browserNode(),
       makeNode('node-balancer', 'balancer', 'Load balancer', 550, 170),
@@ -229,12 +229,12 @@ export const CANVAS_CURRICULUM: LevelDefinition[] = [
     mechanics: { serverCapacityRps: CAP, connectionLimit: true, readHeavy: true },
     goals: [
       { kind: 'wire', from: 'node-fleet', to: 'node-cache', label: 'App fleet → Redis cache' },
-      { kind: 'outcome', action: 'browse', status: 200, minRps: 2000, label: 'Check availability during the flood and get 200 OK' },
-      { kind: 'outcome', action: 'buy', status: 200, minRps: 2000, label: 'Book a berth during the flood and get 200 OK' }
+      { kind: 'outcome', action: 'browse', status: 200, minRps: 2000, label: 'Refresh availability and get 200 OK' },
+      { kind: 'outcome', action: 'buy', status: 200, minRps: 2000, label: 'Book in the rush and get 200 OK' }
     ],
     solution: [
       { kind: 'wire', from: 'node-fleet', to: 'node-cache', text: 'Drag from the fleet’s right dot to the Redis cache, then watch PostgreSQL’s line drain.', touch: 'Tap the fleet’s dot, then tap the Redis cache, and watch PostgreSQL’s line drain.' },
-      { kind: 'click', action: 'browse', text: `Press Refresh next to availability on ${G}’s screen. The first time is a miss; press it again for a hit.` },
+      { kind: 'click', action: 'browse', text: `Press Refresh on ${G}’s screen. The first press is a miss, the next one a hit.` },
       { kind: 'click', action: 'buy', text: 'Press Book: PostgreSQL has room for bookings again.' }
     ],
     facts: [
@@ -249,11 +249,11 @@ export const CANVAS_CURRICULUM: LevelDefinition[] = [
     levelNumber: 7,
     title: 'Waiting for the E-Ticket',
     subtitle: 'Why does booking take 3.2 seconds?',
-    inOneLine: 'Ask of every step: if this fails, should the booking fail? If not, the user shouldn’t be waiting for it.',
-    storyNarrative: `After saving the booking, the server makes the PDF e-ticket (1.8 s) and sends the confirmation SMS and email (1.4 s). All of it is synchronous: one step, wait, the next step, wait, and only then the response. ${G} stares at a spinner for 3.2 seconds, scared to press Back, while an instance sits blocked.\n\nApply the test: if the SMS fails, should ${G} lose his berth? No. Then he shouldn’t wait for it.\n\nMake it asynchronous: save the booking (the part that must succeed), add a job “send e-ticket to user 42, berth 12” to a job queue (BullMQ, which keeps jobs in Redis), and respond straight away.\n\nA separate worker process takes jobs off the queue and does the slow part a moment later. If the SMS gateway is down, the job waits and is retried; the booking is already safe.`,
+    inOneLine: 'If a step can fail without losing the booking, nobody should wait for it.',
+    storyNarrative: `The booking is saved in milliseconds. Then your server makes the PDF e-ticket (1.8 s), sends the SMS and email (1.4 s), and only then answers. That’s synchronous work, and ${G} watches a spinner for 3.2 seconds, scared to press Back.\n\nAsk one question: if the SMS fails, should he lose his berth? No. Then he shouldn’t wait for it.\n\nSo make that part asynchronous. Save the booking, put “send e-ticket” on a job queue such as BullMQ, and answer straight away.\n\nA worker picks the job up a moment later. If the SMS service is down, the job waits and tries again. The berth is already safe.`,
     introduces: ['synchronous', 'asynchronous', 'job-queue', 'worker'],
     hiddenInfra: ['sessions', 'cache'],
-    hiddenNote: 'The session store and the availability cache are still running, hidden.',
+    hiddenNote: 'Sessions and the availability cache still run, hidden.',
     initialNodes: [
       browserNode(),
       makeNode('node-balancer', 'balancer', 'Load balancer', 550, 170),
@@ -272,7 +272,7 @@ export const CANVAS_CURRICULUM: LevelDefinition[] = [
     ],
     solution: [
       { kind: 'wire', from: 'node-fleet', to: 'node-queue', text: 'Drag from the fleet’s right dot to the job queue.', touch: 'Tap the fleet’s dot, then tap the job queue.' },
-      { kind: 'click', action: 'buy', text: 'Press Book: the answer comes back right away, and the e-ticket lands a moment later.' }
+      { kind: 'click', action: 'buy', text: 'Press Book: the answer is instant, and the e-ticket follows.' }
     ],
     facts: [
       'UPI went live in 2016. By August 2023 it was handling more than 1,000 crore payments a month.',
@@ -286,11 +286,11 @@ export const CANVAS_CURRICULUM: LevelDefinition[] = [
     levelNumber: 8,
     title: 'The 21-Crore-Row Wall',
     subtitle: 'Too many bookings for one database',
-    inOneLine: 'When one database holds too many rows to search quickly, split the rows across several databases and let each row’s key decide which one holds it.',
-    storyNarrative: `A few years of Tatkal later, the bookings table holds 21 crore rows. To find rows by \`user_id\` quickly, PostgreSQL keeps an index, a sorted B-tree, and an index is only fast while it fits in RAM. At 21 crore rows it doesn’t, so every booking reads index pages from disk and takes about 2.4 seconds.\n\nA bigger machine buys time (vertical scaling again, with the same ceiling). Sharding splits the table across three independent PostgreSQL databases, each holding a slice of the rows.\n\nThe shard key decides where a row lives: \`shard = user_id % 3\`. ${G} is user 42, and \`42 % 3 = 0\`, so his bookings always live on Shard A. Each shard’s index is a third of the size and fits in RAM again.\n\nThe cost: a question that isn’t about one user_id (“who booked berth 12 on today’s train?”) has to be asked of every shard and the answers merged.`,
+    inOneLine: 'When one database holds too many rows to search quickly, split the rows across several.',
+    storyNarrative: `A few years of Tatkal later, your bookings table holds 21 crore rows. PostgreSQL finds a row through its index, a sorted B-tree that is fast only while it fits in RAM. Yours no longer fits, so every booking reads from disk and takes about 2.4 seconds.\n\nSharding splits the table across three separate databases. The shard key decides who lives where: \`shard = user_id % 3\`. ${G} is user 42, and \`42 % 3 = 0\`, so his bookings always live on Shard A. Each index is a third of the size and fits in RAM again.\n\nThe price: “who booked berth 12 today?” isn’t about one user, so you have to ask all three databases.`,
     introduces: ['index', 'shard', 'shard-key', 'consistent-hashing'],
     hiddenInfra: ['sessions', 'cache', 'queue', 'pool'],
-    hiddenNote: 'The session store, cache, job queue and PgBouncer are still running, hidden. Each shard has its own PgBouncer.',
+    hiddenNote: 'Sessions, the cache, the job queue and PgBouncer still run, hidden.',
     initialNodes: [
       browserNode(),
       makeNode('node-balancer', 'balancer', 'Load balancer', 550, 170),

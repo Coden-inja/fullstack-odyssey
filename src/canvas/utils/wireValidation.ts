@@ -27,7 +27,7 @@ export function validateSystemWire(
     return {
       valid: false,
       warning:
-        `Nothing calls ${PERSONA.name}’s browser. The browser always starts the conversation; replies come back along the wire it opened.`
+        `${PERSONA.name}’s browser always starts the conversation. Answers come back on the same wire.`
     };
   }
 
@@ -35,7 +35,7 @@ export function validateSystemWire(
     return {
       valid: false,
       warning:
-        `${PERSONA.name}’s browser can’t talk to PostgreSQL directly: the database only accepts connections from your own servers. Opening it to the internet would let anyone read every row.`
+        `Only your servers may talk to PostgreSQL. If browsers could, anyone could read every booking.`
     };
   }
 
@@ -50,7 +50,7 @@ export function validateSystemWire(
   if (s === 'server' && (t === 'server' || t === 'balancer')) {
     return {
       valid: false,
-      warning: 'Servers here don’t forward requests to each other. Put a load balancer in front of them instead.'
+      warning: 'Servers don’t pass requests to each other. That’s a load balancer’s job.'
     };
   }
 

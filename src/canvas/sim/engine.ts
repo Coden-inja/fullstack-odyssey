@@ -69,6 +69,12 @@ const SLOW_WRITE_MS = 2_400;
 
 const secs = (s: number) => (s >= 10 ? `${Math.round(s)} s` : `${s.toFixed(1)} s`);
 
+// Why a line timed out: is it still growing, or already draining?
+const lineNote = (where: string, rate: number, arriving: number) =>
+  arriving > rate
+    ? `${where} finishes ${inr(rate)} a second, but ${inr(arriving)} arrive.`
+    : `${where} is catching up now, so try again soon.`;
+
 export function simulateRequest(input: SimInput): SimResult {
   const { nodes, wires, flow, mechanics, action, berth, rrCursor, warmCaches } = input;
   const { byId, outWires, outTo } = graph(nodes, wires);
@@ -111,7 +117,7 @@ export function simulateRequest(input: SimInput): SimResult {
       status: 0,
       statusText: 'No connection',
       title: 'Can’t reach the server',
-      detail: `${who}’s browser isn’t connected to anything, so the request never left it. Start a wire from the round jack on the edge of the screen.`,
+      detail: `${who}’s browser isn’t connected to anything yet. Start a wire from the round jack on the edge of the screen.`,
       latencyMs: 0,
       nextRrCursor: next
     };
@@ -132,7 +138,7 @@ export function simulateRequest(input: SimInput): SimResult {
   if (entry.type === 'balancer') {
     const bw = outTo(entry.id, 'server');
     if (!bw.length) {
-      return finish(502, 'Bad Gateway', '502 Bad Gateway', 'The load balancer received the request but has no servers wired behind it to forward it to.');
+      return finish(502, 'Bad Gateway', '502 Bad Gateway', 'The load balancer has no server to pass the request to. Wire one behind it.');
     }
     const pick = bw[rrCursor % bw.length];
     next = rrCursor + 1;
@@ -169,15 +175,18 @@ export function simulateRequest(input: SimInput): SimResult {
       504,
       'Gateway Timeout',
       '504 Gateway Timeout',
-      `${who} joined the line at ${server.title} behind ${inr(ahead)} requests. It finishes about ${inr(mu)} a second while ${inr(arriving)} arrive, so the line only grows. After ${TIMEOUT_S} s of waiting the browser gave up.`,
+      `${inr(ahead)} requests were ahead of ${who}. ${lineNote(server.title, mu, arriving)}`,
       { servedBy: server.id }
     );
   }
   latency += wait * 1000 + 3;
 
-  const notes: string[] = [];
-  if (entry.type === 'balancer') notes.push(`The load balancer sent this request to ${server.title}.`);
-  if (ahead > 0) notes.push(`It waited behind ${inr(ahead)} other requests for ${secs(wait)}.`);
+  // One sentence or two on what mattered in this request: the trace already lists every hop.
+  // Each step below overwrites it, so what is left is the newest idea the level teaches.
+  let lesson = `${server.title} saved the berth in PostgreSQL and told ${who}.`;
+  if (entry.type === 'balancer') lesson = `The load balancer picked ${server.title}, and the berth is saved.`;
+  const waited = ahead > 0 ? `${who} waited ${secs(wait)} behind ${inr(ahead)} others at ${server.title}, but got through.` : '';
+  if (waited) lesson = waited;
 
   // 4. Does this server know who the player is?
   if (mechanics.sessions) {
@@ -209,11 +218,11 @@ export function simulateRequest(input: SimInput): SimResult {
     if (!known) {
       const login = loginServers.map((n) => n.title).join(', ') || 'another server';
       const detail = storeWire
-        ? `${server.title} asked Redis for session ${SID} and got nothing back. ${login} created that session but isn’t wired to Redis, so it still only exists in ${login}’s own memory. ${who} sees “Session expired, please log in again”.`
-        : `${server.title} looked up session ${SID} in its own memory and found nothing. ${who} logged in on ${login}, and only ${login} remembers that. ${who} sees “Session expired, please log in again”.`;
+        ? `${login} logged ${who} in but isn’t wired to Redis, so Redis has never heard of him.`
+        : `${who} logged in on ${login}. ${server.title} has never met him.`;
       return finish(401, 'Unauthorized', '401: session expired', detail, { servedBy: server.id });
     }
-    notes.push(storeWire ? `${server.title} found session ${SID} in Redis: it’s ${who}.` : `${server.title} found ${who}’s session in its own memory.`);
+    if (!waited) lesson = storeWire ? `${server.title} asked Redis who ${SID} is. It’s ${who}, so the berth is his.` : `${server.title} remembers ${who} from his login. Would the other server?`;
   }
 
   // 5. Availability reads may be answered by the cache without touching the database
@@ -233,8 +242,7 @@ export function simulateRequest(input: SimInput): SimResult {
     });
     latency += 1;
     if (warm) {
-      notes.push('Cache hit: Redis already had avail:B2, so PostgreSQL wasn’t asked at all.');
-      return finish(200, 'OK', 'Availability loaded', notes.join(' '), { servedBy: server.id });
+      return finish(200, 'OK', 'Availability loaded', 'A hit: Redis already had the answer, so PostgreSQL wasn’t asked.', { servedBy: server.id });
     }
     cacheMiss = true;
   }
@@ -248,7 +256,7 @@ export function simulateRequest(input: SimInput): SimResult {
       500,
       'Internal Server Error',
       '500 Internal Server Error',
-      `${server.title} got the request but has no database wired to it, so there is nowhere to ${isRead ? 'read availability from' : 'save the booking'}. 500 means the server failed, not ${who}.`,
+      `${server.title} has nowhere to ${isRead ? 'look up free berths' : 'save the booking'}. Wire it to a database.`,
       { servedBy: server.id }
     );
   }
@@ -265,9 +273,9 @@ export function simulateRequest(input: SimInput): SimResult {
       const rowsPer = totalRows(nodes) / shards.length;
       const slow = rowsPer > SLOW_SHARD_ROWS;
       writeMs = slow ? SLOW_WRITE_MS : 9;
-      shardNote = `${USER_ID} % ${shards.length} = ${idx} → ${target.title}, which holds ${inrWords(rowsPer)} rows${
-        slow ? ': too many for its index to fit in RAM, so the write read index pages from disk' : ''
-      }.`;
+      shardNote = slow
+        ? `${target.title} holds ${inrWords(rowsPer)} rows. Its index doesn’t fit in RAM, so the write had to go to disk.`
+        : `${USER_ID} % ${shards.length} = ${idx}, so ${who} lives on ${target.title}. Its index fits in RAM, so it’s quick.`;
     }
   }
 
@@ -315,11 +323,11 @@ export function simulateRequest(input: SimInput): SimResult {
         500,
         'Internal Server Error',
         '500: too many connections',
-        `PostgreSQL allows ${c.max} connections. ${c.direct ? `Instances opening their own: ${c.direct}. ` : ''}${c.pooled ? `PgBouncer: ${c.pooled}. ` : ''}That’s ${c.total}, so connection ${c.max + 1} was refused with “FATAL: sorry, too many clients already”.`,
+        `PostgreSQL takes ${c.max} connections and you asked for ${c.total}${c.direct && c.pooled ? `: ${c.direct} direct, ${c.pooled} from PgBouncer` : ''}. Number ${c.max + 1} was turned away.`,
         { servedBy: server.id }
       );
     }
-    if (route.pool) notes.push(`Borrowed one of PgBouncer’s ${route.pool.data.poolSize ?? 20} open connections for the query.`);
+    if (route.pool && !waited) lesson = `The query borrowed one of PgBouncer’s ${route.pool.data.poolSize ?? 20} connections and gave it straight back.`;
   }
 
   // 8. Join the database's line when reads are flooding it (Level 6)
@@ -336,27 +344,27 @@ export function simulateRequest(input: SimInput): SimResult {
         504,
         'Gateway Timeout',
         '504 Gateway Timeout',
-        `Every availability check runs SELECT count(*) on PostgreSQL: ${inr(flow.arriving[route.db.id] ?? 0)} a second. It finishes about ${inr(qRate)}, so ${inr(qAhead)} queries were already waiting in front of ${who}’s ${isRead ? 'check' : 'booking'}, and it timed out behind them.`,
+        `${inr(qAhead)} queries were ahead of ${who}. ${lineNote('PostgreSQL', qRate, flow.arriving[route.db.id] ?? 0)}`,
         { servedBy: server.id }
       );
     }
     latency += qWait * 1000;
-    if (qAhead > 0) notes.push(`The query waited behind ${inr(qAhead)} others at PostgreSQL.`);
+    if (qAhead > 0) lesson = `It worked, but ${who} waited behind ${inr(qAhead)} queries at PostgreSQL.`;
+    else if (!isRead && cache) lesson = 'Redis answers the refreshes now, so PostgreSQL has time for bookings.';
   }
 
   // 9. The query itself
   queryHops(isRead ? 'counting free berths' : writeMs > 100 ? 'writing… index is on disk' : 'writing the row to disk', writeMs > 100 ? 2000 : 350, dbQueue);
   answerHops(isRead ? 'count = 12' : 'INSERT 0 1', isRead ? 'count = 12' : 'INSERT 0 1 (one row saved)', false);
   latency += isRead ? 12 : writeMs;
-  notes.push(isRead ? `${server.title} counted the free berths in PostgreSQL.` : `${server.title} saved the booking in PostgreSQL.`);
-  if (shardNote) notes.push(shardNote);
+  if (shardNote) lesson = shardNote;
 
   let warmedCache: string | undefined;
   if (cacheMiss && cache) {
     hops.push({ wireId: cache.wire.id, reverse: false, kind: 'redis', label: 'SET avail:B2 EX 5', trace: `${server.title} → Redis cache: SET avail:B2 "AVL 12" EX 5 (keep the copy for 5 s)`, work: 'storing the copy', holdMs: 150 });
     warmedCache = cache.node.id;
     latency += 1;
-    notes.push('Cache miss: counted once on PostgreSQL and stored the answer in Redis for 5 s (TTL). Check again for a hit.');
+    lesson = 'A miss: PostgreSQL counted once, and Redis keeps the answer for 5 seconds. Refresh again.';
   }
 
   // 10. After the booking: the slow extras (Level 7)
@@ -369,18 +377,18 @@ export function simulateRequest(input: SimInput): SimResult {
       latency += 2;
       email = 'queued';
       queuedOn = byId.get(qw.targetNodeId)!.id;
-      notes.push('Then it added “send e-ticket” to the job queue and answered straight away; a worker sends the PDF and SMS a moment later.');
+      lesson = `Booked. A worker sends the e-ticket now, and ${who} doesn’t wait for it.`;
     } else {
       const last = hops[hops.length - 1];
       last.work = 'making the PDF e-ticket (1.8 s), then SMS + email (1.4 s)…';
       last.holdMs = SIDE_EFFECT_MS;
       latency += SIDE_EFFECT_MS;
       email = 'sync';
-      notes.push(`Then it made the PDF e-ticket (1.8 s) and sent the SMS and email (1.4 s) before answering. ${who} waited for all of it.`);
+      lesson = `The berth was saved in milliseconds. ${who} spent the other 3.2 s waiting for a PDF and an SMS.`;
     }
   }
 
-  return finish(200, 'OK', isRead ? 'Availability loaded' : `Berth ${berth} is yours`, notes.join(' '), { servedBy: server.id, warmedCache, queuedOn, email });
+  return finish(200, 'OK', isRead ? 'Availability loaded' : `Berth ${berth} is yours`, lesson, { servedBy: server.id, warmedCache, queuedOn, email });
 }
 
 // ── live numbers drawn on the cards ─────────────────────────────────────────

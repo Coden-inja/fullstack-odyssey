@@ -1,13 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ChevronDown, Check, ArrowRight } from 'lucide-react';
+import { ChevronDown, Check, X, ArrowRight } from 'lucide-react';
 import { Hop } from '../sim/engine';
 
 interface RequestTraceProps {
   hops: Hop[];
   activeIndex: number; // -1 when the run has finished
   running: boolean;
-  outcome?: string;
-  summary?: string; // why it turned out that way, in words
   waiting?: boolean; // step mode: paused after the current hop
   onNext?: () => void;
   startOpen?: boolean;
@@ -16,7 +14,7 @@ interface RequestTraceProps {
 
 // The same hops the packets animate, as numbered sentences, revealed one by one
 // so the order (request in, query, answer, response out) is never ambiguous.
-export const RequestTrace: React.FC<RequestTraceProps> = ({ hops, activeIndex, running, outcome, summary, waiting, onNext, startOpen = true, touch }) => {
+export const RequestTrace: React.FC<RequestTraceProps> = ({ hops, activeIndex, running, waiting, onNext, startOpen = true, touch }) => {
   const [open, setOpen] = useState(startOpen);
   const listRef = useRef<HTMLOListElement>(null);
   const shown = running ? hops.slice(0, activeIndex + 1) : hops;
@@ -38,7 +36,7 @@ export const RequestTrace: React.FC<RequestTraceProps> = ({ hops, activeIndex, r
     list.scrollTop = first;
   }, [shown.length, running, open]);
 
-  if (!hops.length && !outcome) return null;
+  if (!hops.length) return null;
 
   return (
     <section className={`trace ${open ? '' : 'is-closed'}`} onMouseDown={(e) => e.stopPropagation()}>
@@ -53,17 +51,11 @@ export const RequestTrace: React.FC<RequestTraceProps> = ({ hops, activeIndex, r
             const isNow = running && i === activeIndex;
             return (
               <li key={i} className={`trace-step ${isNow ? 'is-now' : ''} ${h.isError ? 'is-error' : ''} kind-${h.kind}`}>
-                <span className="trace-num">{isNow ? i + 1 : <Check size={16} />}</span>
+                <span className="trace-num">{isNow ? i + 1 : h.isError ? <X size={16} aria-label="failed" /> : <Check size={16} />}</span>
                 <span className="trace-text">{h.trace}</span>
               </li>
             );
           })}
-          {!running && outcome && (
-            <li className="trace-outcome">
-              {outcome}
-              {summary && <p className="trace-summary">{summary}</p>}
-            </li>
-          )}
         </ol>
       )}
       {waiting && onNext && (

@@ -9,7 +9,7 @@ export const STACK_W = 380; // width of the stacked layout, in canvas px
 export const STACK_GAP = 64; // between rows: room for a wire and a packet label
 const HALF_W = 184;
 const CARD_W = 230;
-const PHONE_W = 300; // Bukesh's screen is a phone here
+const PHONE_W = 240; // Bukesh's screen is a phone here: 9:19.5, so 520 tall
 
 const top: PhoneRow = [['node-browser', 'c']];
 const balancer: PhoneRow = [['node-balancer', 'c']];

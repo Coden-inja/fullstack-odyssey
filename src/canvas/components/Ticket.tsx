@@ -1,5 +1,7 @@
 import React from 'react';
-import { Check, Download, Share2 } from 'lucide-react';
+import { Check, Download, Share2, X } from 'lucide-react';
+import { Mascot } from './Mascot';
+import congrats from '../assets/mascot/congrats.png';
 import { JOURNEY, ticketStatus } from '../data/journey';
 import { PERSONA, TRIP, berthType, DEFAULT_BERTH } from '../data/story';
 
@@ -75,7 +77,7 @@ export interface TicketProps {
   bookedBy?: string;
 }
 
-export const TicketCard: React.FC<TicketProps> = ({ passed, total, pnr, bookedBy }) => {
+export const TicketCard: React.FC<TicketProps & { onClose: () => void }> = ({ passed, total, bookedBy, onClose }) => {
   const st = ticketStatus(passed.length, total);
   const booking = ticketStatus(0, total);
   const stops = JOURNEY.slice(0, total);
@@ -83,7 +85,9 @@ export const TicketCard: React.FC<TicketProps> = ({ passed, total, pnr, bookedBy
     <article className="tk" aria-label={`E-ticket, current status ${st.label}`}>
       <header className="tk-head">
         <span>{TRIP.brand} e-ticket</span>
-        <span className="tk-pnr">PNR {pnr}</span>
+        <button className="icon-btn" onClick={onClose} title="Close" aria-label="Close" autoFocus>
+          <X size={18} />
+        </button>
       </header>
 
       <section className="tk-trip">
@@ -121,16 +125,20 @@ export const TicketCard: React.FC<TicketProps> = ({ passed, total, pnr, bookedBy
       <section className="tk-stub">
         <h3 className="tk-h">Built so far</h3>
         <ol className="tk-built">
-          {stops.map((j, i) => {
-            const done = passed.includes(i);
-            return (
-              <li key={j.station} className={done ? 'is-done' : ''}>
-                {done ? <Check size={16} /> : <span className="tk-n">{i + 1}</span>}
-                <span>{done ? j.station : `Level ${i + 1}`}</span>
-              </li>
-            );
-          })}
+          {stops.map(
+            (j, i) =>
+              passed.includes(i) && (
+                <li key={j.station}>
+                  <Check size={16} />
+                  <span>{j.station}</span>
+                </li>
+              )
+          )}
         </ol>
+        <p className="tk-left">
+          {total - passed.length} {passed.length ? 'more ' : ''}
+          {total - passed.length === 1 ? 'level' : 'levels'} to a confirmed berth.
+        </p>
         {bookedBy && <p className="tk-by">Booked by {bookedBy}</p>}
       </section>
     </article>
@@ -200,8 +208,11 @@ export const GoldenTicket: React.FC<{ total: number; pnr: string; bookedBy?: str
         <div className="gt-main">
           <p className="gt-small">{TRIP.brand} · Tatkal Rush</p>
           <p className="gt-big">Confirmed</p>
-          <p className="gt-line">
-            {PERSONA.name} · {TRIP.from} → {TRIP.to} · {TRIP.train} · 3A
+          <p className="gt-mid">
+            {TRIP.from} → {TRIP.to}
+          </p>
+          <p className="gt-small">
+            {PERSONA.name} · {TRIP.train}
           </p>
           {bookedBy && <p className="gt-small">Booked by {bookedBy}</p>}
         </div>
@@ -211,7 +222,8 @@ export const GoldenTicket: React.FC<{ total: number; pnr: string; bookedBy?: str
             {TRIP.coach} / {DEFAULT_BERTH}
           </p>
           <p className="gt-small">{berthType(DEFAULT_BERTH)}</p>
-          <p className="gt-pnr">PNR {pnr}</p>
+          <p className="gt-small gt-pnr">PNR</p>
+          <p className="gt-code">{pnr}</p>
         </div>
       </div>
     </div>
@@ -219,13 +231,14 @@ export const GoldenTicket: React.FC<{ total: number; pnr: string; bookedBy?: str
 };
 
 // the golden ticket as a PNG: same outline, gold, and the same printed lines
-export async function downloadGolden({ pnr, bookedBy }: { pnr: string; bookedBy?: string }) {
+async function goldenPng({ pnr, bookedBy }: { pnr: string; bookedBy?: string }): Promise<File> {
   await loadFonts();
   const S = 2;
   const U = 10; // px per ticket unit: the ticket is 960 x 320
   const M = 40;
   const W = TW * U + 2 * M;
-  const H = TH * U + 2 * M;
+  const HEAD = 112; // room above the ticket for the mascot standing on it
+  const H = TH * U + 2 * M + HEAD;
   const cv = document.createElement('canvas');
   cv.width = W * S;
   cv.height = H * S;
@@ -233,6 +246,11 @@ export async function downloadGolden({ pnr, bookedBy }: { pnr: string; bookedBy?
   g.scale(S, S);
   g.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#f6f6f4';
   g.fillRect(0, 0, W, H);
+  const mascot = new Image();
+  mascot.src = congrats;
+  await mascot.decode();
+  const mw = (mascot.width / mascot.height) * 120;
+  g.translate(0, HEAD);
   g.save();
   g.translate(M, M);
   g.scale(U, U);
@@ -258,24 +276,41 @@ export async function downloadGolden({ pnr, bookedBy }: { pnr: string; bookedBy?
     g.fillText(t, x, y);
   };
   const inter = (w: number, px: number) => `${w} ${px}px Inter, system-ui, sans-serif`;
-  const L = M + 6 * U;
-  text(`${TRIP.brand} · Tatkal Rush`, L, M + 80, inter(600, 18));
-  text('Confirmed', L, M + 160, inter(700, 72));
-  text(`${PERSONA.name} · ${TRIP.from} → ${TRIP.to} · ${TRIP.train} · 3A`, L, M + 210, inter(600, 22));
-  if (bookedBy) text(`Booked by ${bookedBy}`, L, M + 250, inter(400, 18));
-  const C = M + (TW - 14.5) * U; // the stub's middle, clear of the notch
-  text('Berth', C, M + 100, inter(600, 18), 'center');
-  text(`${TRIP.coach} / ${DEFAULT_BERTH}`, C, M + 150, inter(700, 32), 'center');
-  text(berthType(DEFAULT_BERTH), C, M + 185, inter(600, 18), 'center');
-  text(`PNR ${pnr}`, C, M + 250, `600 16px 'JetBrains Mono', ui-monospace, monospace`, 'center');
+  g.drawImage(mascot, (W - mw) / 2, M - 114, mw, 120);
+  const L = M + 10 * U; // clear of the notch, which is 5 units deep
+  text(`${TRIP.brand} · Tatkal Rush`, L, M + 72, inter(600, 20));
+  text('Confirmed', L, M + 146, inter(700, 72));
+  text(`${TRIP.from} → ${TRIP.to}`, L, M + 194, inter(700, 32));
+  text(`${PERSONA.name} · ${TRIP.train}`, L, M + 230, inter(600, 20));
+  if (bookedBy) text(`Booked by ${bookedBy}`, L, M + 260, inter(600, 20));
+  const C = M + (TW - 14.5) * U; // midway between the tear line and the notch
+  text('Berth', C, M + 84, inter(600, 20), 'center');
+  text(`${TRIP.coach} / ${DEFAULT_BERTH}`, C, M + 126, inter(700, 36), 'center');
+  text(berthType(DEFAULT_BERTH), C, M + 158, inter(600, 20), 'center');
+  text('PNR', C, M + 218, inter(600, 20), 'center');
+  text(pnr, C, M + 244, `600 20px 'JetBrains Mono', ui-monospace, monospace`, 'center');
+  const blob = await new Promise<Blob>((ok, fail) => cv.toBlob((b) => (b ? ok(b) : fail(new Error('no picture'))), 'image/png'));
+  return new File([blob], 'bukesh-golden-ticket.png', { type: 'image/png' });
+}
+
+async function downloadGolden(ticket: { pnr: string; bookedBy?: string }) {
+  const file = await goldenPng(ticket);
   const a = document.createElement('a');
-  a.download = 'bukesh-golden-ticket.png';
-  a.href = cv.toDataURL('image/png');
+  a.download = file.name;
+  a.href = URL.createObjectURL(file);
   a.click();
+  window.setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
 }
 
 // ── the ticket, opened: the reservation slip while waiting; the golden ticket once confirmed ──
-export const newPnr = () => String(Math.floor(1e9 + Math.random() * 9e9)).slice(0, 10);
+// The PNR is when the player finished, in their local time, shuffled so it reads like a real one:
+// minute, day, hour, month, year, grouped 3-7 as PNRs are printed.
+// 31 December 2026 at 14:05 is 053-1141226.
+export const pnrFrom = (finishedAt: number) => {
+  const d = new Date(finishedAt);
+  const digits = [d.getMinutes(), d.getDate(), d.getHours(), d.getMonth() + 1, d.getFullYear() % 100].map((n) => String(n).padStart(2, '0')).join('');
+  return `${digits.slice(0, 3)}-${digits.slice(3)}`;
+};
 
 interface TicketOverlayProps extends Omit<TicketProps, 'bookedBy'> {
   name: string; // the player's name, printed as "Booked by"
@@ -295,11 +330,14 @@ export const TicketOverlay: React.FC<TicketOverlayProps> = ({ finale, name, onNa
   }, [onClose]);
 
   const share = async () => {
-    const text = `I kept a Tatkal booking site alive at 10 AM and got Bukesh a confirmed berth on the ${TRIP.train}. Servers, load balancer, Redis, PgBouncer, a job queue and shards, built by hand in Tatkal Rush on TodJod.`;
+    const text = `I kept a Tatkal booking site alive at 10 AM and got ${PERSONA.name} a confirmed berth. Your turn:`;
     const url = window.location.origin;
     try {
-      if (navigator.share) await navigator.share({ title: 'Tatkal Rush', text, url });
-      else {
+      if (navigator.share) {
+        // the ticket itself goes along wherever the browser can share a picture
+        const withTicket = { title: 'Tatkal Rush', text: `${text} ${url}`, files: [await goldenPng(ticket)] };
+        await navigator.share(navigator.canShare?.(withTicket) ? withTicket : { title: 'Tatkal Rush', text, url });
+      } else {
         await navigator.clipboard.writeText(`${text} ${url}`);
         setCopied(true);
         window.setTimeout(() => setCopied(false), 2000);
@@ -313,13 +351,7 @@ export const TicketOverlay: React.FC<TicketOverlayProps> = ({ finale, name, onNa
     return (
       <div className="tk-scrim" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
         <div className="tk-dialog" role="dialog" aria-modal="true" aria-label="Bukesh’s ticket">
-          <TicketCard {...ticket} />
-          <div className="tk-actions">
-            <span className="tk-actions-gap" />
-            <button className="btn btn-primary" onClick={onClose} autoFocus>
-              Close
-            </button>
-          </div>
+          <TicketCard {...ticket} onClose={onClose} />
         </div>
       </div>
     );
@@ -331,6 +363,7 @@ export const TicketOverlay: React.FC<TicketOverlayProps> = ({ finale, name, onNa
         <h2 className="gt-title" id="gt-title">
           {PERSONA.name} is going to {TRIP.to}.
         </h2>
+        <Mascot pose="congrats" size={120} className="gt-mascot" />
         <GoldenTicket total={ticket.total} pnr={ticket.pnr} bookedBy={ticket.bookedBy} animate={!!finale} />
         <div className="tk-actions">
           <label className="tk-name">
@@ -342,7 +375,7 @@ export const TicketOverlay: React.FC<TicketOverlayProps> = ({ finale, name, onNa
             <Download size={16} /> Download
           </button>
           <button className="btn" onClick={share}>
-            <Share2 size={16} /> {copied ? 'Copied' : 'Share'}
+            <Share2 size={16} /> {copied ? 'Link copied' : 'Share'}
           </button>
           <button className="btn btn-primary" onClick={onClose} autoFocus>
             Done

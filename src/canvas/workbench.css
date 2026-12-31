@@ -251,19 +251,6 @@
   margin-top: 0;
 }
 
-.goal-bar {
-  height: 4px;
-  margin-bottom: var(--s3);
-  border-radius: var(--r-sm);
-  background: var(--line);
-  overflow: hidden;
-}
-.goal-bar span {
-  display: block;
-  height: 100%;
-  background: var(--accent);
-  transition: width 0.4s ease;
-}
 .goal-list {
   list-style: none;
   display: flex;
@@ -488,6 +475,11 @@
 }
 .dock-rps {
   min-width: 88px; /* reserved, so the panel doesn't twitch as the number changes */
+}
+.dock-rate {
+  display: inline-grid;
+  justify-items: start;
+  width: 20px; /* ×5 and the pause icon take the same room, so nothing beside them moves */
 }
 .dock-dot {
   width: 8px;
@@ -829,8 +821,11 @@
   gap: var(--s2);
 }
 .bm-side {
-  justify-content: space-between;
+  justify-content: flex-start;
   min-width: 0;
+}
+.bm-side .bm-msg {
+  margin-top: auto; /* the price and Book stay at the bottom edge, level with the berths */
 }
 .bm-pick {
   display: flex;
@@ -935,6 +930,22 @@
   gap: var(--s2);
   min-height: 24px;
 }
+.bm-train-row {
+  row-gap: 0;
+}
+.is-phone .bm-train-row,
+.is-laptop .bm-train-row {
+  flex-wrap: wrap; /* the train gets its full name, availability goes below it */
+}
+.is-phone .bm-train-name,
+.is-laptop .bm-train-name {
+  flex: 1 0 100%;
+}
+.is-phone .bm-avl,
+.is-laptop .bm-avl {
+  flex: 1;
+  justify-content: space-between;
+}
 .bm-train-name {
   overflow: hidden;
   font-weight: 600;
@@ -949,7 +960,7 @@
 .bm-avl {
   display: flex;
   align-items: center;
-  gap: var(--s1);
+  gap: var(--s2);
   font-size: var(--fs-small);
   white-space: nowrap;
 }
@@ -1034,7 +1045,6 @@
   background: var(--bg);
 }
 .bm-seat.selected {
-  box-shadow: 0 0 0 1px var(--accent);
   border-color: var(--accent);
   background: var(--accent);
   color: var(--surface);
@@ -1085,7 +1095,7 @@
   font-size: var(--fs-small);
   font-weight: 600;
   line-height: 1.5;
-  min-height: calc(3em + 2 * var(--s1)); /* two lines, reserved even when empty */
+  min-height: calc(1.5em + 2 * var(--s1)); /* one line, reserved even when empty */
 }
 .bm-msg.is-empty {
   visibility: hidden;
@@ -1184,17 +1194,6 @@
 .crowd-title {
   font-weight: 600;
 }
-.crowd-legend {
-  display: flex;
-  align-items: center;
-  gap: var(--s1);
-  color: var(--text-dim);
-}
-.crowd-legend .av {
-  width: 8px;
-  height: 8px;
-  margin-left: var(--s2);
-}
 .crowd-faces {
   display: grid;
   grid-template-columns: repeat(18, 1fr);
@@ -1231,9 +1230,16 @@
 }
 .crowd-stats {
   display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
-  gap: var(--s1) var(--s3);
+  grid-template-columns: repeat(4, auto);
+  justify-content: space-between;
+  gap: var(--s1) var(--s2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
   color: var(--text-dim);
+}
+.crowd-stats .av {
+  width: 8px;
+  height: 8px;
 }
 .crowd-stats b {
   font-weight: 600;
@@ -1367,16 +1373,6 @@
   word-break: break-word;
   user-select: text;
 }
-.trace-outcome {
-  padding-top: var(--s1);
-  font-size: var(--fs-small);
-  font-weight: 600;
-}
-.trace-summary {
-  margin-top: var(--s1);
-  font-weight: 400;
-  line-height: 1.5;
-}
 .trace-next {
   display: flex;
   align-items: center;
@@ -1488,6 +1484,7 @@
   overflow-y: auto;
 }
 .hint-card.is-result {
+  align-items: center;
   width: min(400px, calc(50% - var(--s5)));
 }
 .hint-card.is-result .hint-card-head.tone-ok {
@@ -1804,9 +1801,8 @@
   font-weight: 600;
   color: var(--text-dim);
 }
-.tk-pnr {
-  font-family: var(--mono);
-  color: var(--text);
+.tk-head .icon-btn {
+  margin-right: calc(-1 * var(--s2));
 }
 .tk-trip {
   padding: var(--s5);
@@ -1905,18 +1901,16 @@
   gap: var(--s2);
   line-height: 24px;
 }
-.tk-built li.is-done {
-  font-weight: 600;
-  color: var(--text);
-}
 .tk-built svg {
   color: var(--accent);
 }
-.tk-n {
-  width: 16px;
-  font-weight: 600;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
+.tk-left {
+  margin-top: var(--s3);
+  font-size: var(--fs-small);
+  color: var(--text-dim);
+}
+.tk-built:empty {
+  display: none;
 }
 .tk-by {
   margin-top: var(--s3);
@@ -2028,43 +2022,57 @@
 .gt.is-print .gt-print {
   opacity: 1;
 }
+/* the mascot stands on the ticket's top edge */
+.gt-mascot {
+  position: relative;
+  z-index: 1;
+  display: block;
+  margin: 0 auto -6px;
+}
+/* The notches cut 5.2cqw into both sides, so print keeps to the paper between them: 10cqw in on the
+   left, and on the stub midway between the tear line and the right notch. */
 .gt-main {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 1.2cqw;
-  padding-left: 6cqw;
+  gap: 0.7cqw;
+  min-width: 0;
+  padding: 0 2cqw 0 10cqw;
+  line-height: 1.3;
 }
 .gt-stub {
-  padding-right: 5cqw;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.6cqw;
+  padding: 0 7cqw 0 0;
+  line-height: 1.3;
 }
 .gt-small {
-  font-size: 1.9cqw;
+  overflow: hidden;
+  max-width: 100%;
+  font-size: 2.1cqw;
   font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .gt-big {
   font-size: 7.5cqw;
   font-weight: 700;
   letter-spacing: -0.02em;
-  line-height: 1;
-}
-.gt-line {
-  font-size: 2.3cqw;
-  font-weight: 600;
+  line-height: 1.1;
 }
 .gt-mid {
   font-size: 3.4cqw;
   font-weight: 700;
+  white-space: nowrap;
 }
 .gt-pnr {
   margin-top: 2cqw;
+}
+.gt-code {
   font-family: var(--mono);
-  font-size: 1.7cqw;
+  font-size: 2.1cqw;
   font-weight: 600;
 }
 .gt-page .tk-actions {
@@ -2404,7 +2412,7 @@
   display: flex;
   align-items: center;
   gap: var(--s3);
-  min-height: 57px;
+  height: calc(57px + env(safe-area-inset-bottom)); /* fixed: a long goal never pushes the canvas */
   padding: var(--s2) max(var(--s2), env(safe-area-inset-right)) max(var(--s2), env(safe-area-inset-bottom)) max(var(--s2), env(safe-area-inset-left));
   border-top: 1px solid var(--line);
   background: var(--surface);
@@ -2420,7 +2428,7 @@
   font-size: var(--fs-small);
   line-height: 1.4;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 2;
 }
 
 /* the dock becomes a strip under the nav: speed, clock and Fit, then traffic on its own row */
@@ -2513,7 +2521,7 @@
   max-height: calc(100% - var(--dock-bottom, 40px) - 2 * var(--s2));
 }
 .is-wide .play-bar {
-  min-height: 49px;
+  height: calc(49px + env(safe-area-inset-bottom));
   padding-top: var(--s1);
   padding-bottom: max(var(--s1), env(safe-area-inset-bottom));
 }
@@ -2542,22 +2550,61 @@
   margin-left: auto;
 }
 /* Bukesh's phone: the same page in one column, the cable where a charger goes */
+/* A phone as they are made now: the screen runs almost to the edge, the same thin border all round,
+   corners that share one centre, a camera hole, and a power button on the side. */
 .is-phone .bm-bezel {
-  padding: 20px var(--s2) 14px;
-  border-radius: 32px; /* a phone's own shape, not our UI */
+  aspect-ratio: 9 / 19.5;
+  padding: 4px;
+  border-radius: 36px; /* a phone's own shape, not our UI */
+  box-shadow: 0 0 0 1px var(--edge); /* the metal frame */
 }
 .is-phone .bm-bezel::before {
   content: '';
   position: absolute;
-  top: var(--s2);
-  left: calc(50% - 24px);
-  width: 48px;
-  height: 4px;
-  border-radius: 2px;
-  background: color-mix(in srgb, var(--text) 65%, var(--surface));
+  top: 112px;
+  right: -3px;
+  width: 2px;
+  height: 48px;
+  border-radius: 0 2px 2px 0;
+  background: var(--edge);
 }
 .is-phone .bm-window {
-  border-radius: var(--r-lg) var(--r-lg) 20px 20px;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  border-radius: 32px;
+}
+.bm-status {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 24px;
+  padding: 0 20px;
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+.bm-status span {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+}
+.bm-camera {
+  position: absolute;
+  top: 7px;
+  left: calc(50% - 5px);
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--text);
+}
+/* the bar you swipe to go home; the jack hangs just below it */
+.bm-home {
+  width: 96px;
+  height: 4px;
+  margin: var(--s1) auto 12px;
+  border-radius: 2px;
+  background: var(--text);
 }
 .is-phone .bm-winctl,
 .is-phone .bm-nav svg:not(:last-child) {
@@ -2571,6 +2618,8 @@
   right: calc(50% - var(--s3));
 }
 .is-phone .bm-page {
+  flex: 1;
+  padding-bottom: 0;
   gap: var(--s2);
 }
 .is-phone .bm-site-nav {
@@ -2578,8 +2627,12 @@
 }
 .is-phone .bm-body {
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: var(--s2);
+}
+.is-phone .bm-pick {
+  margin-top: auto; /* the price, Book and the message sit at the thumb */
 }
 .is-phone .bm-main,
 .is-phone .bm-side {
@@ -2588,9 +2641,13 @@
 .is-phone .bm-train {
   order: -1;
 }
+.is-phone .bm-side .bm-msg {
+  order: 1; /* under Book */
+  margin: 0;
+}
 .is-phone .bm-seat {
   flex: 1;
-  height: 32px;
+  height: 36px;
 }
 .is-phone .bm-refresh {
   width: 32px;
@@ -2602,12 +2659,11 @@
 }
 .is-stacked .crowd {
   width: 364px; /* the crowd strip is wider than the phone */
-  margin-left: -32px;
+  margin-left: -62px;
 }
-.is-stacked .crowd-title {
-  display: none; /* no room beside the legend; the numbers below say it */
+.is-stacked .crowd-stats {
+  grid-template-columns: repeat(2, 1fr); /* two by two: four across does not fit */
 }
-
 @media (max-width: 359px) {
   .is-compact .dock-group:first-child .dock-dim {
     display: none; /* the smallest phones: keep the controls on two rows */
@@ -2654,14 +2710,24 @@
     flex: 1;
     height: 48px;
   }
-  .gt-small {
-    font-size: 2.6cqw; /* the printed ticket's small lines, readable at phone width */
+  /* fewer, larger lines: the ticket is only 360px wide */
+  .gt-main .gt-small:first-child {
+    display: none;
   }
-  .gt-line {
-    font-size: 2.65cqw;
+  .gt-small {
+    font-size: 3.2cqw;
+  }
+  .gt-mid {
+    font-size: 4.2cqw;
+  }
+  .gt-code {
+    font-size: 2.5cqw;
+  }
+  .gt-main {
+    gap: 0.6cqw;
   }
   .gt-pnr {
-    font-size: 2.2cqw;
+    margin-top: 1cqw;
   }
   .tk-name {
     flex: 1 1 100%;

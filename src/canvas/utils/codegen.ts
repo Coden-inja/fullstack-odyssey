@@ -265,11 +265,11 @@ export function generateSource(
 
 // One sentence per node type, in the words of the level that introduced it
 export const NODE_BLURB: Record<CanvasNode['type'], string> = {
-  browser: `${PERSONA.name}’s browser: the client. It starts every conversation and waits for the response.`,
-  server: 'A program listening on port 3000. Its code below changes as you wire it to things.',
-  database: 'PostgreSQL: keeps rows on disk so they survive restarts. Only servers talk to it.',
-  balancer: 'Accepts every request and forwards each one to an instance behind it.',
-  redis: 'Redis: an in-memory key-value store every instance can reach.',
-  pool: 'PgBouncer: lends a few open PostgreSQL connections to many instances.',
-  queue: 'A job queue plus its worker process, which does the slow work later.'
+  browser: `${PERSONA.name}’s browser. It always speaks first, then waits.`,
+  server: 'Your program, listening on port 3000. Wire it to something and watch the code change.',
+  database: 'Keeps every booking on disk, safe from restarts.',
+  balancer: 'Takes every request and passes it to an instance behind it.',
+  redis: 'A fast memory that every instance shares.',
+  pool: 'Lends a few PostgreSQL connections to many instances.',
+  queue: 'Keeps the slow jobs, and a worker does them later.'
 };

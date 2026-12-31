@@ -37,7 +37,7 @@ import { RequestTrace } from './components/RequestTrace';
 import { ConceptText, StoryText } from './components/ConceptText';
 import { LevelCleared, RunSummary } from './components/LevelCleared';
 import { Intro } from './components/Intro';
-import { TicketChip, TicketOverlay, newPnr } from './components/Ticket';
+import { TicketChip, TicketOverlay, pnrFrom } from './components/Ticket';
 import { GuideLine, MascotGuide } from './components/MascotGuide';
 import { Wordmark } from './components/Wordmark';
 import { Mascot } from './components/Mascot';
@@ -164,12 +164,16 @@ export const CanvasWorkbench: React.FC = () => {
     store.set('odyssey_toured', true);
     setIntro(false);
   }, []);
-  // Bukesh's ticket: its PNR is made once; the name on it is the player's, kept on this device only
-  const [pnr] = useState<string>(() => {
-    const p = store.get<string>('odyssey_pnr', '') || newPnr();
-    store.set('odyssey_pnr', p);
-    return p;
-  });
+  // Bukesh's ticket: its PNR is the moment the last level was cleared, kept from then on.
+  // The name on it is the player's. Both stay on this device only.
+  const [finishedAt, setFinishedAt] = useState<number>(() => store.get('odyssey_finished', 0));
+  const allCleared = passed.length >= CANVAS_CURRICULUM.length;
+  useEffect(() => {
+    if (!allCleared || finishedAt) return;
+    const now = Date.now();
+    store.set('odyssey_finished', now);
+    setFinishedAt(now);
+  }, [allCleared, finishedAt]);
   const [bookedBy, setBookedBy] = useState<string>(() => store.get('odyssey_name', ''));
   const nameTicket = useCallback((n: string) => {
     setBookedBy(n);
@@ -468,7 +472,9 @@ export const CanvasWorkbench: React.FC = () => {
       setZoom(z);
       setPan({ x: (vp.clientWidth - (x0 + x1) * z) / 2, y: v.t - y0 * z });
     } else if (stacked) {
-      const z = Math.min(1.15, (vp.clientWidth - 16) / STACK_W);
+      // the whole phone in view if text stays readable, never wider than the stack allows
+      const device = planeRef.current!.querySelector<HTMLElement>('.bm-bezel')?.offsetHeight ?? 520;
+      const z = Math.min(1.15, (vp.clientWidth - 16) / STACK_W, Math.max(0.85, (v.b - v.t) / device));
       setZoom(z);
       // from the top if everything down to Book fits, otherwise the monitor's bottom edge
       setPan({ x: (vp.clientWidth - STACK_W * z) / 2, y: Math.min(v.t - y0 * z, v.b - (monitor.y + monitor.h) * z) });
@@ -756,7 +762,7 @@ export const CanvasWorkbench: React.FC = () => {
       const old = wires.find((w) => w.sourceNodeId === src.id);
       if (old) {
         next = wires.filter((w) => w !== old);
-        note = ` ${PERSONA.name}’s browser has one network jack, so the cable came out of ${nodes.find((n) => n.id === old.targetNodeId)?.title}.`;
+        note = ` ${PERSONA.name}’s browser has one jack, so the old cable came out of ${nodes.find((n) => n.id === old.targetNodeId)?.title}.`;
       }
     }
     const wire: CanvasWire = {
@@ -1017,7 +1023,6 @@ export const CanvasWorkbench: React.FC = () => {
   const sliderMax = Math.max(600, Math.ceil((level.simulatedTrafficRps * 1.5) / 100) * 100);
   const traceRun = run ?? lastRun;
   const dotScale = niceScale(Math.max(0, ...Object.values(flow.link)) / 8);
-  const outcomeLine = !run && lastRun ? `→ ${PERSONA.name} sees: ${lastRun.result.status === 0 ? 'no connection' : `${lastRun.result.status} ${lastRun.result.statusText} · ${lastRun.result.latencyMs >= 1000 ? `${(lastRun.result.latencyMs / 1000).toFixed(1)} s` : `${lastRun.result.latencyMs} ms`}`}` : undefined;
   const allSoFar = conceptsUpTo(level.levelNumber);
   const fact = level.facts[0];
 
@@ -1101,9 +1106,6 @@ export const CanvasWorkbench: React.FC = () => {
                 {doneCount}/{level.goals.length}
               </span>
             </h2>
-            <div className="goal-bar" aria-hidden>
-              <span style={{ width: `${(doneCount / level.goals.length) * 100}%` }} />
-            </div>
             <ol className="goal-list">
               {level.goals.map((g, i) => (
                 <li key={i} className={`goal ${goalStates[i] ? 'is-done' : ''} ${flashGoals.includes(i) ? 'is-flash' : ''}`}>
@@ -1274,14 +1276,14 @@ export const CanvasWorkbench: React.FC = () => {
                 <Clock size={16} />
                 <span className="dock-value">{clockText(flow.t)}</span>
                 {simScale ? (
-                  <span className="dock-dim">×{TIME_SCALE}</span>
+                  <span className="dock-dim dock-rate">×{TIME_SCALE}</span>
                 ) : (
-                  <span className="dock-dim" title="Slow motion: time holds still while the request is shown">
+                  <span className="dock-dim dock-rate" title="Slow motion: time holds still while the request is shown">
                     <Pause size={14} />
                   </span>
                 )}
                 <span className="dock-dot" aria-hidden />
-                <span className="dock-dim">{inr(dotScale)} req/s</span>
+                <span className="dock-dim">= {inr(dotScale)} req/s</span>
               </div>
             )}
             <div className="dock-group">
@@ -1348,7 +1350,6 @@ export const CanvasWorkbench: React.FC = () => {
               hops={traceRun.hops}
               activeIndex={run ? activeIdx : -1}
               running={!!run}
-              outcome={outcomeLine}
               waiting={!!run?.waiting}
               onNext={nextStep}
             />
@@ -1372,7 +1373,7 @@ export const CanvasWorkbench: React.FC = () => {
           <MascotGuide line={guideLine} canvas={canvasRef.current} zoom={zoom} />
           {resultCard && (
             <div className="hint-card is-result" onMouseDown={(e) => e.stopPropagation()} role="status">
-              <Mascot pose={resultCard.status === 200 ? 'congrats' : 'confused'} size={96} />
+              <Mascot pose={resultCard.status === 200 ? 'congrats' : 'confused'} size={72} />
               <div className="hint-card-body">
                 <div className={`hint-card-head tone-${resultCard.status === 200 ? 'ok' : resultCard.status >= 400 && resultCard.status < 500 ? 'warn' : 'err'}`}>
                   <span>
@@ -1409,7 +1410,7 @@ export const CanvasWorkbench: React.FC = () => {
             <TicketOverlay
               passed={passed}
               total={CANVAS_CURRICULUM.length}
-              pnr={pnr}
+              pnr={pnrFrom(finishedAt)}
               name={bookedBy}
               finale={ticketOpen === 'finale'}
               onName={nameTicket}

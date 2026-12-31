@@ -79,10 +79,10 @@ export const NodeRenderer: React.FC<NodeRendererProps> = ({
               <Row label="listening on" value="port 3000" />
             ) : (
               <>
+                <Row label="CPU" value={`${metrics.cpu ?? 0}%`} tone={metrics.overloaded ? 'err' : undefined} />
                 <div className={`nc-meter ${metrics.overloaded ? 'is-hot' : (metrics.cpu ?? 0) > 70 ? 'is-warm' : ''}`}>
                   <span style={{ width: `${metrics.cpu ?? 0}%` }} />
                 </div>
-                <Row label="CPU" value={`${metrics.cpu ?? 0}%`} tone={metrics.overloaded ? 'err' : undefined} />
                 <Row
                   label="requests/s in"
                   value={`${fmt(metrics.rpsIn ?? 0)} / ${fmt(mechanics.serverCapacityRps * instances)}`}
@@ -196,10 +196,10 @@ export const NodeRenderer: React.FC<NodeRendererProps> = ({
         {body}
         {metrics.waitS !== undefined && levelNumber >= 2 && (metrics.waiting ?? 0) > 0 && (
           <div className="nc-line" title="Queue">
+            <Row label="in line" value={`${fmt(metrics.waiting ?? 0)} · ${Math.round(metrics.waitS)} s`} tone={metrics.waitS >= 9.9 ? 'err' : 'warn'} />
             <div className="nc-line-bar">
               <span style={{ width: `${Math.min(100, (metrics.waitS / 10) * 100)}%` }} />
             </div>
-            <Row label="in line" value={`${fmt(metrics.waiting ?? 0)} · ${Math.round(metrics.waitS)} s`} tone={metrics.waitS >= 9.9 ? 'err' : 'warn'} />
             {(metrics.gaveUp ?? 0) > 0 && <Row label="giving up" value={`${fmt(metrics.gaveUp ?? 0)}/s`} tone="err" />}
           </div>
         )}

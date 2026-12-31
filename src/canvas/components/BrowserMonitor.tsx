@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeft, ArrowRight, Code2, Loader2, Lock, MessageSquare, Minus, RotateCw, Square, TrainFront, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Code2, Loader2, Lock, MessageSquare, Minus, RotateCw, Square, TrainFront, X, BatteryFull, Signal, Wifi } from 'lucide-react';
 import { CanvasNode, ClientAction, LevelMechanics } from '../types';
 import { BERTHS_TAKEN, DEFAULT_BERTH, PERSONA, TRIP, berthType, inr } from '../data/story';
 
@@ -66,12 +66,12 @@ interface BrowserMonitorProps {
 
 // What a real booking site shows the passenger. The why goes to the mascot, not on this screen.
 const siteMessage = (l: NonNullable<ClientState['last']>): { tone: 'ok' | 'warn' | 'err'; text: string } => {
-  if (l.status === 0) return { tone: 'err', text: 'No internet. Check your connection and try again.' };
-  if (l.status === 200) return { tone: 'ok', text: l.action === 'buy' ? `Booking confirmed. ${l.title}.` : 'Availability updated.' };
-  if (l.status === 401) return { tone: 'warn', text: 'Your session has expired. Please log in again.' };
-  if (l.status === 504) return { tone: 'err', text: 'This is taking too long. Please try again.' };
-  if (l.status === 502) return { tone: 'err', text: 'Service unavailable. Please try again in a moment.' };
-  return { tone: 'err', text: 'Something went wrong on our side. Please try again.' };
+  if (l.status === 0) return { tone: 'err', text: 'No internet connection.' };
+  if (l.status === 200) return { tone: 'ok', text: l.action === 'buy' ? `${l.title}.` : 'Availability updated.' };
+  if (l.status === 401) return { tone: 'warn', text: 'Session expired. Log in again.' };
+  if (l.status === 504) return { tone: 'err', text: 'Too many people. Try again.' };
+  if (l.status === 502) return { tone: 'err', text: 'Site is down. Try again.' };
+  return { tone: 'err', text: 'Something broke. Try again.' };
 };
 
 export const BrowserMonitor: React.FC<BrowserMonitorProps> = ({
@@ -101,8 +101,8 @@ export const BrowserMonitor: React.FC<BrowserMonitorProps> = ({
         <div className="crowd" onMouseDown={stop}>
           <div className="crowd-head">
             <span className="crowd-title">Others booking</span>
-            <span className="crowd-legend">
-              <i className="av av-waiting" /> waiting <i className="av av-booked" /> booked <i className="av av-gaveup" /> gave up <i className="av av-error" /> error
+            <span>
+              <b>{inr(crowd.arriving)}</b>/s arriving
             </span>
           </div>
           <div className="crowd-faces">
@@ -112,21 +112,19 @@ export const BrowserMonitor: React.FC<BrowserMonitorProps> = ({
               crowd.avatars.map((a, i) => <i key={i} className={`av av-${a}`} />)
             )}
           </div>
+          {/* each number carries its own dot, so the faces above need no separate legend */}
           <div className="crowd-stats">
-            <span>
-              <b>{inr(crowd.arriving)}</b>/s arriving
-            </span>
             <span className={crowd.waiting > 0 ? 'tone-warn' : ''}>
-              <b>{inr(crowd.waiting)}</b> waiting
+              <i className="av av-waiting" /> <b>{inr(crowd.waiting)}</b> waiting
             </span>
             <span className="tone-ok">
-              <b>{inr(crowd.booked)}</b>/s booked
+              <i className="av av-booked" /> <b>{inr(crowd.booked)}</b>/s booked
             </span>
             <span className={crowd.gaveUp > 0 ? 'tone-err' : ''}>
-              <b>{inr(crowd.gaveUp)}</b>/s gave up
+              <i className="av av-gaveup" /> <b>{inr(crowd.gaveUp)}</b>/s gave up
             </span>
             <span className={crowd.failed > 0 ? 'tone-err' : ''}>
-              <b>{inr(crowd.failed)}</b>/s failed
+              <i className="av av-error" /> <b>{inr(crowd.failed)}</b>/s failed
             </span>
           </div>
         </div>
@@ -134,6 +132,15 @@ export const BrowserMonitor: React.FC<BrowserMonitorProps> = ({
 
       <div className="bm-bezel">
         <div className="bm-window">
+          {device === 'phone' && (
+            <div className="bm-status" aria-hidden>
+              <span>10:00</span>
+              <i className="bm-camera" />
+              <span>
+                <Signal size={14} /> <Wifi size={14} /> <BatteryFull size={18} />
+              </span>
+            </div>
+          )}
           {/* the browser: one tab, the address bar, nothing the page itself would not show */}
           <div className="bm-toolbar">
             <span className="bm-nav" aria-hidden>
@@ -227,6 +234,11 @@ export const BrowserMonitor: React.FC<BrowserMonitorProps> = ({
                     {TRIP.from} → {TRIP.to} · {TRIP.coach} · 3A
                   </div>
                 </div>
+                {/* what the site says, in one short line for the passenger.
+                    The slot is always there, so the screen never grows when a message arrives. */}
+                <p className={`bm-msg ${msg ? `tone-${msg.tone}` : 'is-empty'} ${busy ? 'is-stale' : ''}`} role="status">
+                  {msg?.text}
+                </p>
                 <div className="bm-pick">
                   <span>
                     Berth {client.berth} · {berthType(client.berth)}
@@ -244,16 +256,11 @@ export const BrowserMonitor: React.FC<BrowserMonitorProps> = ({
                     <>Book now</>
                   )}
                 </button>
-                {/* what the site says, under the button as booking sites do: short, for the passenger.
-                    The slot is always there, so the screen never grows when a message arrives. */}
-                <p className={`bm-msg ${msg ? `tone-${msg.tone}` : 'is-empty'} ${busy ? 'is-stale' : ''}`} role="status">
-                  {msg?.text}
-                </p>
               </div>
             </div>
 
           </div>
-
+          {device === 'phone' && <div className="bm-home" aria-hidden />}
         </div>
 
         <div

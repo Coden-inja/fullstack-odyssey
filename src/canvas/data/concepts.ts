@@ -27,7 +27,7 @@ export const CONCEPTS: Concept[] = [
     aliases: ['servers'],
     level: 1,
     definition:
-      'Just a program running in a loop, waiting for someone to talk to it. Stop the process and the machine is no longer a server.'
+      'A program that waits for someone to talk to it. Stop the program, and the machine is just a machine.'
   },
   {
     id: 'port',
@@ -35,7 +35,7 @@ export const CONCEPTS: Concept[] = [
     aliases: [],
     level: 1,
     definition:
-      'A number (0–65535) the operating system uses to hand incoming bytes to the right process. listen(3000) claims port 3000.'
+      'A number that tells the machine which program a message is for. listen(3000) claims port 3000.'
   },
   {
     id: 'connection',
@@ -43,21 +43,21 @@ export const CONCEPTS: Concept[] = [
     aliases: ['connections', 'socket'],
     level: 1,
     definition:
-      'An open two-way line of bytes between two programs (a TCP socket). Opening one takes a few back-and-forth messages first.'
+      'An open two-way line between two programs. Opening one takes a few messages back and forth first.'
   },
   {
     id: 'http',
     term: 'HTTP',
     aliases: [],
     level: 1,
-    definition: 'The text format browsers and servers use: a method (GET, POST), a path (/api/orders), headers and a body.'
+    definition: 'The language browsers and servers share: a method (GET, POST), a path (/api/bookings), headers and a body.'
   },
   {
     id: 'request',
     term: 'request',
     aliases: ['requests'],
     level: 1,
-    definition: 'One message from the client asking the server to do something, e.g. POST /api/orders.'
+    definition: 'One message asking the server to do something, like POST /api/bookings.'
   },
   {
     id: 'response',
@@ -72,7 +72,7 @@ export const CONCEPTS: Concept[] = [
     aliases: ['PostgreSQL', 'Postgres'],
     level: 1,
     definition:
-      'A separate program that keeps data on disk so it survives restarts. Servers send it SQL over a connection.'
+      'A separate program that keeps data on disk, so a restart loses nothing.'
   },
   {
     id: 'sql',
@@ -87,7 +87,7 @@ export const CONCEPTS: Concept[] = [
     aliases: ['200 OK', '500'],
     level: 1,
     definition:
-      'The 3-digit number at the top of every response. 2xx: it worked. 4xx: the request was the problem. 5xx: the server failed.'
+      'The verdict on a request, in 3 digits. 2xx: it worked. 4xx: the request was the problem. 5xx: the server failed.'
   },
   {
     id: 'latency',
@@ -111,7 +111,7 @@ export const CONCEPTS: Concept[] = [
     aliases: [],
     level: 2,
     definition:
-      'The most requests per second a server can finish. Past it, requests arrive faster than they complete and pile up.'
+      'The most requests per second a server can finish. Past it, they pile up.'
   },
   {
     id: 'cpu',
@@ -125,7 +125,7 @@ export const CONCEPTS: Concept[] = [
     term: 'overload',
     aliases: ['overloaded'],
     level: 2,
-    definition: 'Arrivals exceed capacity. The pile of waiting requests, and the wait itself, grow every second.'
+    definition: 'More arrives than can be finished, so the line and the wait grow every second.'
   },
   {
     id: 'timeout',
@@ -133,7 +133,7 @@ export const CONCEPTS: Concept[] = [
     aliases: ['504', 'Gateway Timeout', 'timed out', 'times out'],
     level: 2,
     definition:
-      'Giving up after waiting too long. 504 Gateway Timeout means whoever was waiting for an answer stopped waiting.'
+      'Giving up after waiting too long. That’s what 504 Gateway Timeout tells you.'
   },
   {
     id: 'littles-law',
@@ -141,7 +141,7 @@ export const CONCEPTS: Concept[] = [
     aliases: ["Little's Law"],
     level: 2,
     definition:
-      'Requests inside a system = arrival rate × time each one spends there. If arrivals beat capacity, both keep growing.'
+      'Requests in the system = how fast they arrive × how long each one stays.'
   },
 
   // ── Level 3 ──────────────────────────────────────────────
@@ -150,14 +150,14 @@ export const CONCEPTS: Concept[] = [
     term: 'vertical scaling',
     aliases: [],
     level: 3,
-    definition: 'Buying a bigger machine. Simple, but there is always a biggest machine, and its price climbs fast.'
+    definition: 'Buying a bigger machine. Simple, until you own the biggest one.'
   },
   {
     id: 'horizontal-scaling',
     term: 'horizontal scaling',
     aliases: [],
     level: 3,
-    definition: 'Running more copies of the same server program on more machines instead of one bigger machine.'
+    definition: 'Running more copies of the same program on more machines.'
   },
   {
     id: 'instance',
@@ -172,14 +172,14 @@ export const CONCEPTS: Concept[] = [
     aliases: ['balancer', 'Nginx'],
     level: 3,
     definition:
-      'A program that receives every request and forwards it to one of several instances, so the browser only needs one address.'
+      'Takes every request and passes it to one of several instances, so the browser needs only one address.'
   },
   {
     id: 'round-robin',
     term: 'round-robin',
     aliases: ['round robin'],
     level: 3,
-    definition: 'The simplest forwarding rule: request 1 to Server 1, request 2 to Server 2, request 3 back to Server 1…'
+    definition: 'Taking turns: request 1 to Server 1, request 2 to Server 2, request 3 back to Server 1.'
   },
 
   // ── Level 4 ──────────────────────────────────────────────
@@ -202,7 +202,7 @@ export const CONCEPTS: Concept[] = [
     term: '401 Unauthorized',
     aliases: ['401'],
     level: 4,
-    definition: 'Status code meaning “I don’t know who you are.” The request needs a session the server recognises.'
+    definition: 'The status code for “I don’t know who you are.”'
   },
   {
     id: 'stateless',
@@ -210,7 +210,7 @@ export const CONCEPTS: Concept[] = [
     aliases: ['stateful'],
     level: 4,
     definition:
-      'A stateless server keeps nothing about users in its own memory between requests, so any instance can answer anyone. A stateful one does.'
+      'A stateless server remembers nobody between requests, so any instance can answer anyone. A stateful one remembers.'
   },
   {
     id: 'redis',
@@ -218,7 +218,7 @@ export const CONCEPTS: Concept[] = [
     aliases: [],
     level: 4,
     definition:
-      'A separate in-memory key-value store: SET key value, GET key. Answers in under a millisecond, and every instance can connect to the same one.'
+      'A fast shared memory: SET a value, GET it back in under a millisecond. Every instance can use the same one.'
   },
 
   // ── Level 5 ──────────────────────────────────────────────
@@ -235,7 +235,7 @@ export const CONCEPTS: Concept[] = [
     aliases: ['max_connections', 'too many clients'],
     level: 5,
     definition:
-      'PostgreSQL runs a whole operating-system process per connection (5–10 MB each), so it refuses new ones past max_connections (100 by default).'
+      'PostgreSQL runs a whole process for each connection, so it refuses new ones past max_connections, 100 by default.'
   },
   {
     id: 'connection-pool',
@@ -243,7 +243,7 @@ export const CONCEPTS: Concept[] = [
     aliases: ['pool', 'pooling', 'PgBouncer', 'pooled'],
     level: 5,
     definition:
-      'A small set of already-open database connections that many requests take turns borrowing for a few milliseconds each.'
+      'A few open database connections that many requests take turns borrowing.'
   },
 
   // ── Level 6 ──────────────────────────────────────────────
@@ -260,14 +260,14 @@ export const CONCEPTS: Concept[] = [
     aliases: ['cached', 'caching', 'cache hit', 'cache miss'],
     level: 6,
     definition:
-      'A copy of an expensive answer kept in memory. A hit means the copy was there; a miss means you compute it and store it.'
+      'A saved copy of an answer. Hit: the copy was there. Miss: work it out, then save it.'
   },
   {
     id: 'ttl',
     term: 'TTL',
     aliases: [],
     level: 6,
-    definition: 'Time to live: how many seconds a cached copy is kept before it is thrown away and recomputed.'
+    definition: 'Time to live: how long a copy is kept before it’s thrown away.'
   },
   {
     id: 'cache-stampede',
@@ -275,7 +275,7 @@ export const CONCEPTS: Concept[] = [
     aliases: ['thundering herd'],
     level: 6,
     definition:
-      'When a popular cached copy expires, every request misses at the same moment and they all hit the database together.'
+      'A popular copy expires, everyone misses at once, and they all run to the database together.'
   },
 
   // ── Level 7 ──────────────────────────────────────────────
@@ -299,14 +299,14 @@ export const CONCEPTS: Concept[] = [
     term: 'job queue',
     aliases: ['queue', 'queued', 'BullMQ'],
     level: 7,
-    definition: 'A list of jobs waiting to be done, stored outside the server (here in Redis) so they survive restarts.'
+    definition: 'A to-do list kept outside the server (here in Redis), so a server restart loses nothing.'
   },
   {
     id: 'worker',
     term: 'worker',
     aliases: ['workers'],
     level: 7,
-    definition: 'A separate process that takes jobs off the queue one by one and does the slow work.'
+    definition: 'A separate program that takes jobs off the queue and does the slow work.'
   },
 
   // ── Level 8 ──────────────────────────────────────────────
@@ -316,7 +316,7 @@ export const CONCEPTS: Concept[] = [
     aliases: ['B-tree'],
     level: 8,
     definition:
-      'A sorted structure the database keeps so it can find a row without reading the whole table. Fast while it fits in RAM.'
+      'Like the index of a book: it finds a row without reading the whole table. Fast while it fits in RAM.'
   },
   {
     id: 'shard',
@@ -338,7 +338,7 @@ export const CONCEPTS: Concept[] = [
     aliases: [],
     level: 8,
     definition:
-      'A placement rule where adding one shard moves only about 1/(N+1) of the rows, instead of most of them as with plain modulo.'
+      'A way to place rows so that adding a shard moves only a few of them. With plain modulo, most would move.'
   }
 ];
 
