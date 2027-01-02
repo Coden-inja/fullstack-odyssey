@@ -303,13 +303,13 @@ async function downloadGolden(ticket: { pnr: string; bookedBy?: string }) {
 }
 
 // ── the ticket, opened: the reservation slip while waiting; the golden ticket once confirmed ──
-// The PNR is when the player finished, in their local time, shuffled so it reads like a real one:
-// minute, day, hour, month, year, grouped 3-7 as PNRs are printed.
-// 31 December 2026 at 14:05 is 053-1141226.
+// The PNR is when the player finished, in their local time, written so anyone can read it:
+// 3 January 2027 at 01:48 is 03JAN27-0148.
+const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 export const pnrFrom = (finishedAt: number) => {
   const d = new Date(finishedAt);
-  const digits = [d.getMinutes(), d.getDate(), d.getHours(), d.getMonth() + 1, d.getFullYear() % 100].map((n) => String(n).padStart(2, '0')).join('');
-  return `${digits.slice(0, 3)}-${digits.slice(3)}`;
+  const two = (n: number) => String(n).padStart(2, '0');
+  return `${two(d.getDate())}${MONTHS[d.getMonth()]}${two(d.getFullYear() % 100)}-${two(d.getHours())}${two(d.getMinutes())}`;
 };
 
 interface TicketOverlayProps extends Omit<TicketProps, 'bookedBy'> {
